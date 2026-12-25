@@ -5,3 +5,6 @@ Binaries/
 DerivedDataCache/
 Intermediate/
 Saved/
+
+# Výstupy lokálních generátorů
+/generated/
