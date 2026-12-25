@@ -9,7 +9,7 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 | Krok | Model | Kde | Hotovo |
 |---|---|---|---|
 | Fáze 1: podklady, `CLAUDE.md`, kontrola tří strojů | Opus | M2 | ano (25. 12., MacBook neověřen, offline) |
-| Fáze 2: `docs/IMPLEMENTATION.md` | Fable | kdekoli | ne |
+| Fáze 2: `docs/IMPLEMENTATION.md` | Fable | kdekoli | ano (25. 12.) |
 | Fáze 3: G0, generátory na L40S a Sparku | Opus | MacBook + SSH | ne |
 | Fáze 3: M0 | Opus | MacBook | ne |
 | Fáze 3: M1 | Opus | MacBook | ne |
@@ -20,6 +20,8 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 
 Model přepíná uživatel (`/model`) a pro každý krok otevře novou session.
 Pokud běží jiný model, než je v tabulce, agent to oznámí a počká.
+Krok, který čeká na uživatele (instalace, okno GPU, schválení), se označí „čeká: …“ a session vezme další krok
+se splněnými závislostmi; pravidlo a závislosti jsou v `docs/IMPLEMENTATION.md`, Pořadí a blokace.
 
 ## Rozhodnutí uživatele
 
@@ -127,7 +129,7 @@ s ukázkami k uživateli; nepokračuj na M3.
 
 ## Fáze 3: Opus, implementace
 
-Číst `CLAUDE.md` a v `docs/IMPLEMENTATION.md` jen aktuální milník. Provést, ověřit na běžící hře, commitnout.
+Číst `CLAUDE.md` a v `docs/IMPLEMENTATION.md` jen sekci Společné a aktuální milník. Provést, ověřit na běžící hře, commitnout.
 
 Po milníku doplň do `docs/STATUS.md` nejvýš 10 řádků: co je hotové, co ne a jak to bylo ověřeno.
 
