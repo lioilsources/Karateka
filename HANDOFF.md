@@ -8,7 +8,7 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 
 | Krok | Model | Kde | Hotovo |
 |---|---|---|---|
-| Fáze 1: podklady, `CLAUDE.md`, kontrola tří strojů | Opus | MacBook | ne |
+| Fáze 1: podklady, `CLAUDE.md`, kontrola tří strojů | Opus | M2 | ano (25. 12., MacBook neověřen, offline) |
 | Fáze 2: `docs/IMPLEMENTATION.md` | Fable | kdekoli | ne |
 | Fáze 3: G0, generátory na L40S a Sparku | Opus | MacBook + SSH | ne |
 | Fáze 3: M0 | Opus | MacBook | ne |
@@ -37,7 +37,7 @@ Pokud běží jiný model, než je v tabulce, agent to oznámí a počká.
 | L40S | 48 GB VRAM, CUDA; hostitel a OS zjistit | Video a převod videa na skeleton |
 | DGX Spark | 128 GB sdílené paměti, CUDA, **ARM64** Linux | Obrázky klíčových póz, 3D modely, modely nad 48 GB, zvuk |
 
-- Claude Code běží jen na MacBooku a stroje ovládá přes SSH aliasy `l40s` a `spark` v `~/.ssh/config`.
+- Claude Code běží na M2 (rozhodnutí uživatele 25. 12. 2026) a stroje ovládá přes SSH aliasy `spark`, `tcloud` (L40S) a `macbook`.
   Aliasy nastaví uživatel. Adresy, uživatelská jména ani klíče do repa nepatří.
 - Spark je ARM64: balíčky a kontejnery jen pro x86 na něm nepůjdou. Co na něm neběží, přesunout na L40S, neportovat.
 - Spark má hodně paměti, ale nižší propustnost než L40S. Vejde-li se video model do 48 GB, patří na L40S.
