@@ -8,3 +8,8 @@ Saved/
 
 # Výstupy lokálních generátorů
 /generated/
+
+# Lokální konfigurace a běhová data
+/tools/local.conf
+/run/
+/dist/

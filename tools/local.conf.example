@@ -1,0 +1,20 @@
+# Copy to tools/local.conf (gitignored) and fill in. Sourced by bash scripts in tools/.
+# Never commit real hosts, users or paths.
+
+# Unreal (M0)
+UE_HOST=macbook            # macbook | m2
+UE_ROOT=/path/to/UE_5.x
+UE_DDC=/path/to/ddc
+
+# Blender binary on M2 (G0 step 4)
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+
+# ComfyUI on Spark (reachable from M2). Leave empty to derive http://<ssh hostname of SPARK_SSH>:8188
+SPARK_SSH=spark
+SPARK_COMFY_URL=
+
+# L40S: ssh alias, ComfyUI URL (tunnel) and output root on the box
+L40S_SSH=tcloud
+L40S_COMFY_URL=http://localhost:8188
+L40S_OUT=/cold/karateka
+L40S_SRV=/srv/karateka     # own install dir (GEM-X venv, checkpoints)

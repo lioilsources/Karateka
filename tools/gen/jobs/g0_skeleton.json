@@ -1,0 +1,7 @@
+{
+ "name": "g0_skeleton",
+ "group": "g0",
+ "kind": "ssh",
+ "note": "Runs on L40S in $SRV (own GEM-X install, see tools/gen/l40s/). Videos must already be in $OUT (copy from ComfyUI output). Writes $OUT/<video>.npz",
+ "command": "set -e; . venv/bin/activate; for v in \"$OUT\"/g0_video_t*.mp4 \"$OUT\"/g0_keypose_00.png; do [ -e \"$v\" ] || continue; python gem-x/scripts/demo.py --input \"$v\" --output \"$OUT/gem_$(basename \"${v%.*}\")\" --device cuda >/dev/null && python karateka/gem_to_npz.py \"$OUT/gem_$(basename \"${v%.*}\")\" \"$OUT/$(basename \"${v%.*}\").npz\"; done; ls \"$OUT\"/*.npz"
+}
