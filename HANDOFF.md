@@ -22,6 +22,8 @@ Model přepíná uživatel (`/model`) a pro každý krok otevře novou session.
 Pokud běží jiný model, než je v tabulce, agent to oznámí a počká.
 Krok, který čeká na uživatele (instalace, okno GPU, schválení), se označí „čeká: …“ a session vezme další krok
 se splněnými závislostmi; pravidlo a závislosti jsou v `docs/IMPLEMENTATION.md`, Pořadí a blokace.
+Kroky bez Unrealu dělá session na M2. Jakmile krok potřebuje Unreal (M0 a dál), předá ho M2 session
+Director-Macbook (rozhodnutí uživatele 25. 12. 2026).
 
 ## Rozhodnutí uživatele
 
