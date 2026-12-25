@@ -1,0 +1,7 @@
+# Cizí obsah (Grinmoon) - jen lokální reference, necommitovat
+/reference/
+# Unreal
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
