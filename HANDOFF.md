@@ -13,7 +13,7 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 | Fáze 3: G0, generátory na L40S a Sparku | Opus | M2 + SSH | ano (27. 12.) |
 | Fáze 3: M0 | Opus | MacBook | ano (27. 12.) |
 | Fáze 3: M1 | Opus | MacBook | ano (27. 12.) |
-| Fáze 3: M2, **schvaluje uživatel** | Opus | MacBook + SSH | čeká: import do UE a krok 4 (MacBook), pak schválení archu a smyčky (kroky 1–3 hotové 27. 12. na M2, viz `docs/STATUS.md`) |
+| Fáze 3: M2, **schvaluje uživatel** | Opus | MacBook + SSH | čeká: schválení `generated/review/front_kick/sheet.png` a `loop.gif` uživatelem (kroky 1–4 hotové 27. 12., `move_check` OK, viz `docs/STATUS.md`); po schválení commit `Content/Karateka/{Characters,Animations}/Hero/` |
 | Fáze 3: M3 | Opus | MacBook + SSH | ne |
 | Fáze 3: M4 | Opus | MacBook | ne |
 | Fáze 3: M5 | Opus | MacBook + SSH | ne |
