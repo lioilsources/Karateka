@@ -4,7 +4,7 @@ Run through ue.sh import (UnrealEditor-Cmd -run=pythonscript). Mesh once, then e
   generated/work/hero/SK_Hero.fbx          -> /Game/Karateka/Characters/Hero/SK_Hero (+ SK_Hero_Skeleton, material, texture)
   generated/work/<move>/AS_Hero_<Move>.fbx -> /Game/Karateka/Animations/Hero/<Move>/AS_Hero_<Move>
 Axes and scale are locked here (verified in M2 by the control shot, docs/STATUS.md): Blender export forward -Z, up Y,
-units in metres; UE convert_scene and convert_scene_unit on (m -> cm), no extra rotation or scale, so the hero stands 175 cm tall facing +X.
+units in metres but declared as cm; UE convert_scene on, uniform scale 100 (m -> cm), no extra rotation, so the hero stands 175 cm tall facing +X.
 Prints IMPORT OK ... on success (the commandlet's exit code is unreliable, see ue.sh map).
 """
 import json
@@ -41,8 +41,9 @@ def task(fbx, dest_dir, name, options):
 def lock_axes(data):
     data.set_editor_property("convert_scene", True)
     data.set_editor_property("force_front_x_axis", False)
-    data.set_editor_property("convert_scene_unit", True)
-    data.set_editor_property("import_uniform_scale", 1.0)
+    data.set_editor_property("convert_scene_unit", False)
+    # The Blender FBX carries metre values while declaring cm, so convert_scene_unit is a no-op (measured 1.8 cm); scale x100.
+    data.set_editor_property("import_uniform_scale", 100.0)
     data.set_editor_property("import_translation", unreal.Vector(0, 0, 0))
     data.set_editor_property("import_rotation", unreal.Rotator(0, 0, 0))
 
@@ -122,6 +123,14 @@ def main():
     xmin, xmax = b.origin.x - b.box_extent.x, b.origin.x + b.box_extent.x
     ymin, ymax = b.origin.y - b.box_extent.y, b.origin.y + b.box_extent.y
     clips = [import_clip(m, skeleton) for m in moves_with_clips()]
+    # AssetImportTask.save writes only the imported mesh/clip packages; the skeleton, material and texture made
+    # along with the mesh stay dirty in memory, and the game then loads SK_Hero without a skeleton (bind pose).
+    for d in (CHAR_DIR, ANIM_DIR):
+        unreal.EditorAssetLibrary.save_directory(d, only_if_is_dirty=False, recursive=True)
+    missing = [p for p in (MESH, SKELETON) if not os.path.isfile(
+        os.path.join(ROOT, "Content", p[len("/Game/"):] + ".uasset"))]
+    if missing:
+        raise RuntimeError(f"not saved to disk: {missing}")
     for move in moves_with_clips():
         mv = json.load(open(os.path.join(ROOT, "Data", "moves", f"{move}.json")))
         want = mv["startup"] + mv["active"] + mv["recovery"]
