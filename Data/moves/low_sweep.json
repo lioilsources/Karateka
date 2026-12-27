@@ -1,0 +1,37 @@
+{
+  "id": "low_sweep",
+  "input": {
+    "button": "kick",
+    "dir": "down"
+  },
+  "level": "low",
+  "startup": 13,
+  "active": 4,
+  "recovery": 26,
+  "damage": 9,
+  "hitstun": 0,
+  "blockstun": 12,
+  "knockdown": true,
+  "pushback_mm": 150,
+  "range_mm": 1200,
+  "min_range_mm": 600,
+  "hitbox": {
+    "x0": 300,
+    "x1": 950,
+    "z0": 0,
+    "z1": 500
+  },
+  "strike_bone": "foot_r",
+  "advance_mm": [],
+  "source": {
+    "path": "B",
+    "take": 0,
+    "start": 0,
+    "impact": 0,
+    "end": 0
+  },
+  "polish": {
+    "extend": true,
+    "smooth": 1.5
+  }
+}

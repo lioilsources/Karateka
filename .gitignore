@@ -13,3 +13,7 @@ Saved/
 /tools/local.conf
 /run/
 /dist/
+
+# Simulation build outputs
+/tools/sim/build/
+/tools/sim/karateka_sim

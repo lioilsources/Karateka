@@ -1,0 +1,32 @@
+{
+  "name": "hero",
+  "health": 100,
+  "walk_fwd_mm": 40,
+  "walk_back_mm": 30,
+  "hurtbox": {
+    "stand": {
+      "x0": -250,
+      "x1": 250,
+      "z0": 0,
+      "z1": 1750
+    },
+    "crouch": {
+      "x0": -250,
+      "x1": 250,
+      "z0": 0,
+      "z1": 1150
+    }
+  },
+  "moves": [
+    "jab",
+    "lunge_punch",
+    "knife_hand",
+    "crouch_punch",
+    "front_kick",
+    "side_kick",
+    "roundhouse_kick",
+    "low_sweep"
+  ],
+  "damage_pct": 100,
+  "speed_pct": 100
+}

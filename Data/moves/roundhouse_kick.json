@@ -1,0 +1,37 @@
+{
+  "id": "roundhouse_kick",
+  "input": {
+    "button": "kick",
+    "dir": "back"
+  },
+  "level": "high",
+  "startup": 16,
+  "active": 4,
+  "recovery": 26,
+  "damage": 18,
+  "hitstun": 0,
+  "blockstun": 14,
+  "knockdown": true,
+  "pushback_mm": 200,
+  "range_mm": 1300,
+  "min_range_mm": 600,
+  "hitbox": {
+    "x0": 350,
+    "x1": 1050,
+    "z0": 1300,
+    "z1": 1700
+  },
+  "strike_bone": "foot_r",
+  "advance_mm": [],
+  "source": {
+    "path": "B",
+    "take": 0,
+    "start": 0,
+    "impact": 0,
+    "end": 0
+  },
+  "polish": {
+    "extend": true,
+    "smooth": 1.5
+  }
+}

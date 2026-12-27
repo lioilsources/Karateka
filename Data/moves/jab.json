@@ -1,0 +1,37 @@
+{
+  "id": "jab",
+  "input": {
+    "button": "punch",
+    "dir": "neutral"
+  },
+  "level": "high",
+  "startup": 5,
+  "active": 3,
+  "recovery": 9,
+  "damage": 6,
+  "hitstun": 14,
+  "blockstun": 8,
+  "knockdown": false,
+  "pushback_mm": 100,
+  "range_mm": 950,
+  "min_range_mm": 500,
+  "hitbox": {
+    "x0": 200,
+    "x1": 700,
+    "z0": 1300,
+    "z1": 1700
+  },
+  "strike_bone": "hand_r",
+  "advance_mm": [],
+  "source": {
+    "path": "B",
+    "take": 0,
+    "start": 0,
+    "impact": 0,
+    "end": 0
+  },
+  "polish": {
+    "extend": true,
+    "smooth": 1.5
+  }
+}

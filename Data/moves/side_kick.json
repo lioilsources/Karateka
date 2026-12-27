@@ -1,0 +1,37 @@
+{
+  "id": "side_kick",
+  "input": {
+    "button": "kick",
+    "dir": "forward"
+  },
+  "level": "mid",
+  "startup": 15,
+  "active": 4,
+  "recovery": 24,
+  "damage": 15,
+  "hitstun": 22,
+  "blockstun": 14,
+  "knockdown": false,
+  "pushback_mm": 600,
+  "range_mm": 1500,
+  "min_range_mm": 600,
+  "hitbox": {
+    "x0": 350,
+    "x1": 1250,
+    "z0": 800,
+    "z1": 1300
+  },
+  "strike_bone": "foot_r",
+  "advance_mm": [],
+  "source": {
+    "path": "B",
+    "take": 0,
+    "start": 0,
+    "impact": 0,
+    "end": 0
+  },
+  "polish": {
+    "extend": true,
+    "smooth": 1.5
+  }
+}
