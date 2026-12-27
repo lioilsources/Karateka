@@ -18,7 +18,7 @@ Detail a stav strojů: `docs/MACHINE.md`.
 | Stroj | Role |
 |---|---|
 | M2 | Claude Code, git, řízení strojů přes SSH |
-| MacBook | Unreal Editor, Blender, hraní a kontrola (TODO ověřit HW) |
+| MacBook | Unreal Editor (UE 5.9), Blender, hraní a kontrola; M1 Pro, 32 GB |
 | Spark (`spark`) | klíčové pózy (Qwen-Image), 3D (Trellis2), modely nad 48 GB, zvuk |
 | L40S (`tcloud`) | video (Wan 2.2) a převod videa na skeleton |
 
@@ -28,18 +28,20 @@ Detail a stav strojů: `docs/MACHINE.md`.
 - Spark je ARM64. Co na něm neběží, patří na L40S; neportovat.
 - Adresy, uživatelé ani klíče do repa nepatří (repo je veřejné).
 
-Příkazy (vše `TODO ověřit` v M0, UE zatím není nainstalovaný):
+Příkazy (ověřeno v M0 na MacBooku; Unreal jen přes `tools/ue/ue.sh`, spouštět přímo na MacBooku):
 
 ```bash
-# build hry z příkazové řádky
-"$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/Karateka.uproject" -platform=Mac -build -cook -stage -pak
-# automatické testy
-"$UE_ROOT/Engine/Binaries/Mac/UnrealEditor-Cmd" Karateka.uproject -ExecCmds="Automation RunTests Karateka; Quit" -unattended -nullrhi
-# snímek obrazovky z běžící hry
-"$UE_ROOT/Engine/Binaries/Mac/UnrealEditor" Karateka.uproject -game -ResX=1280 -ResY=720 -ExecCmds="HighResShot 1" -unattended
+tools/ue/ue.sh build                 # KaratekaEditor (Build.sh), chybí-li L_Arena, vytvoří ji (make_map.py)
+tools/ue/ue.sh shot m0 [--frame N]   # hra bez okna (-AgentMode), snímek Saved/Shots/m0_N.png, pak konec
+python3 tools/check/shot_stats.py Saved/Shots/m0_*.png   # SHOT OK 1280x720 blue=1 red=1
+tools/ue/ue.sh bg <příkaz> ; tools/ue/ue.sh wait <příkaz>   # dlouhé běhy přes nohup, log run/bg-<příkaz>.log
+make -C tools/sim test               # simulace a testy bez UE
 ```
 
-`UE_ROOT` je cesta k enginu na daném stroji (do repa nepatří, nastavit v prostředí).
+- Strom enginu je sdílený s jinými projekty: `ue.sh` čeká, dokud běží cizí UBT/UAT/editor; cizí procesy nikdy nezabíjet.
+- Logy UE v `run/ue-<příkaz>.log`; `ue.sh` vypíše jen chyby a posledních 20 řádků.
+
+`UE_ROOT` je cesta k enginu na daném stroji (do repa nepatří, nastavit v `tools/local.conf`).
 
 ## Struktura projektu
 

@@ -2,9 +2,8 @@
 # Never commit real hosts, users or paths.
 
 # Unreal (M0)
-UE_HOST=macbook            # macbook | m2
-UE_ROOT=/path/to/UE_5.x
-UE_DDC=/path/to/ddc
+UE_HOST=local              # ue.sh runs on the UE host itself (the MacBook)
+UE_ROOT=/path/to/UE_5.9
 
 # Blender binary on M2 (G0 step 4)
 BLENDER=/Applications/Blender.app/Contents/MacOS/Blender

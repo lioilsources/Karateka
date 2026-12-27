@@ -1,26 +1,32 @@
 # Stroje
 
-Ověřeno 25. 12. 2026 (fáze 1). Claude Code běží na **M2** (rozhodnutí uživatele 25. 12.),
-ne na MacBooku, jak počítal HANDOFF. Stroje ovládá přes SSH aliasy `spark`, `tcloud` (L40S) a `macbook`.
+Ověřeno 25. 12. 2026 (fáze 1), MacBook 27. 12. (M0). Řídí M2 přes SSH aliasy `spark`, `tcloud` (L40S) a `macbook`;
+Unreal kroky dělá session přímo na MacBooku.
 
 ## M2 (Mac mini, řídicí stroj)
 
 | Údaj | Hodnota |
 |---|---|
 | Čip, paměť | Apple M2, 16 GB |
-| macOS | 27.2.1 |
-| Xcode | 27.2 (27B52) |
+| macOS, Xcode | 27.2.1, Xcode 27.2 (27B52) |
 | Volné místo | systémový disk jen 12 GB; externí svazek 1,4 TB (repo, budoucí UE projekt) |
-| Unreal Engine | **není nainstalovaný** |
-| Blender | **není nainstalovaný** |
+| Unreal Engine, Blender | **nejsou** (Unreal běží na MacBooku) |
 
-- 16 GB a malý systémový disk na Unreal Editor nestačí pohodlně. UE i DDC instalovat na externí svazek.
 - Na M2 se nespouští iOS simulátor (pravidlo uživatele).
 
-## MacBook
+## MacBook (`UE_HOST`, ověřeno 27. 12. v M0)
 
-- 25. 12. **nedostupný přes SSH** (timeout na kabelu i Wi-Fi). Čip, paměť, macOS, UE ani Blender neověřeny.
-- TODO ověřit: spustit kontrolu znovu, až bude MacBook v síti. Podle HANDOFF je určený pro Unreal Editor, Blender a hraní.
+| Údaj | Hodnota |
+|---|---|
+| Čip, paměť | Apple M1 Pro, 32 GB |
+| macOS, Xcode | 27.2.1, Xcode 27.3 (27C47) |
+| Volné místo | systémový disk 57 GB; svazek s enginem 239 GB |
+| Unreal Engine | **5.9.0** (CL 61469031), Launcher build na externím svazku, cesta `UE_ROOT` v `tools/local.conf` |
+| Blender | 5.3.1 |
+
+- Projekt leží na vnitřním disku. Hra spuštěná z externího USB svazku visí (zkušenost jiného projektu na stejném stroji).
+- UE 5.9 s Xcode 27.3 na macOS 27 build i hru zvládá (M0). Strom enginu sdílí víc projektů: `ue.sh` čeká, dokud běží cizí proces enginu.
+  Snímky bez okna: hra s `-AgentMode` renderuje na Metalu mimo obrazovku.
 
 ## DGX Spark (`spark`)
 
@@ -52,8 +58,4 @@ ne na MacBooku, jak počítal HANDOFF. Stroje ovládá přes SSH aliasy `spark`,
 - ComfyUI s modely: Wan 2.2 t2v a i2v 14B fp8, Qwen-Image a Qwen-Image-Edit 2509 (fp8), FLUX.
 - GEM-X (video → skeleton) nikde nainstalovaný není. Blender na L40S není.
 
-## Co má uživatel doinstalovat
-
-1. Unreal Engine 5 (Epic Launcher) na stroj, kde poběží editor. Verzi vybrat podle kompatibility s macOS 27 a Xcode 27 (TODO ověřit u Epicu).
-2. Blender (aktuální LTS) na Mac s editorem.
-3. Zapnout MacBook v síti, aby šla dokončit jeho kontrola.
+Uživatel nemusí nic doinstalovat (stav 27. 12.).

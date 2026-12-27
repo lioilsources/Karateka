@@ -17,3 +17,9 @@ Saved/
 # Simulation build outputs
 /tools/sim/build/
 /tools/sim/karateka_sim
+
+# Unreal / Xcode generated
+*.xcodeproj/
+*.xcworkspace/
+.DS_Store
+__pycache__/
