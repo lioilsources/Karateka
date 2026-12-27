@@ -1,0 +1,125 @@
+{
+ "name": "m3_jab_keypose",
+ "group": "m3_keyposes",
+ "kind": "comfy",
+ "model": "Qwen-Image fp8 (Apache-2.0)",
+ "params": {
+  "name": "m3_jab_keypose",
+  "seed": 2300,
+  "steps": 20,
+  "width": 1328,
+  "height": 1328,
+  "batch": 2
+ },
+ "workflow": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "qwen_image_fp8_e4m3fn.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "2": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "type": "qwen_image",
+    "device": "default"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "qwen_image_vae.safetensors"
+   }
+  },
+  "4": {
+   "class_type": "ModelSamplingAuraFlow",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "shift": 3.1
+   }
+  },
+  "5": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "Strict side view photograph, the camera sees the man exactly from his left side, his chest and face point to the right edge of the image, face in profile with only one eye visible. Full body of an adult male martial artist with short dark hair, plain fitted black karate uniform with sleeves rolled to the elbows and trousers ending at mid-calf, black belt, barefoot, standing tall in a narrow upright stance with the feet only shoulder width apart, knees almost straight, right arm fully extended straight forward at face height with a tight fist, left fist at the chin, karate jab at the moment of impact. Entire body visible from head to feet with margin, centered, static camera at hip height, plain light gray studio background, even soft lighting, sharp focus, photograph."
+   }
+  },
+  "6": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "blurry, motion blur, cropped, cut off feet, cut off head, extra limbs, extra legs, extra arms, deformed, fused limbs, text, watermark, logo, multiple people, busy background, shadow clutter, front view, three-quarter view, motion trails, facing the camera, looking at the camera, frontal torso"
+   }
+  },
+  "7": {
+   "class_type": "EmptySD3LatentImage",
+   "inputs": {
+    "width": "{width}",
+    "height": "{height}",
+    "batch_size": "{batch}"
+   }
+  },
+  "8": {
+   "class_type": "KSampler",
+   "inputs": {
+    "model": [
+     "4",
+     0
+    ],
+    "positive": [
+     "5",
+     0
+    ],
+    "negative": [
+     "6",
+     0
+    ],
+    "latent_image": [
+     "7",
+     0
+    ],
+    "seed": "{seed}",
+    "steps": "{steps}",
+    "cfg": 2.5,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0
+   }
+  },
+  "9": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "8",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "10": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "9",
+     0
+    ],
+    "filename_prefix": "karateka/{name}"
+   }
+  }
+ }
+}

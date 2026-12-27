@@ -1,0 +1,8 @@
+{
+ "name": "m3_knockdown_skeleton",
+ "group": "m3_knockdown",
+ "kind": "ssh",
+ "note": "L40S, GEM-X body 77 joints, no gem-render (review not needed, saves ~40 s/take). ~4 min/take, 3 takes. Fails unless at least one npz was written (also checked by run_l40s.sh via expect). Then on M2: tools/gen/fetch.sh m3_knockdown && python3 tools/check/rank_takes.py m3_knockdown --move knockdown --takes 3",
+ "expect": "m3_knockdown_video_t*.npz",
+ "command": "export PATH=\"${VENV:-/cold/venvs/karateka}/bin:$PATH\"; curl -s -X POST -H \"Content-Type: application/json\" -d '{\"unload_models\":true,\"free_memory\":true}' http://127.0.0.1:8188/free >/dev/null || true; cd gem-x || exit 1; ok=0; all=0; for v in \"$VIDEOS\"/m3_knockdown_video_t*_00001_.mp4; do [ -e \"$v\" ] || continue; all=$((all+1)); n=$(basename \"$v\" _00001_.mp4); rm -f \"$GEMX/$n.npz\"; gem-infer motion-video --task body --input \"$v\" --config weights/body_video_native77.yaml --camera-mode static --device cuda --postprocess --soma-assets assets/soma --output \"$GEMX/$n.pt\" || { echo \"FAIL infer $n\"; continue; }; CUDA_VISIBLE_DEVICES= python \"$GEMX/gem_to_npz.py\" \"$GEMX/$n.pt\" \"$GEMX/$n.npz\" && [ -s \"$GEMX/$n.npz\" ] && ok=$((ok+1)) || echo \"FAIL npz $n\"; done; echo \"npz=$ok/$all\"; [ \"$ok\" -gt 0 ]"
+}

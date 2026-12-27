@@ -24,9 +24,14 @@ for job in "$@"; do
       ok=$((ok+1)); else fail=$((fail+1)); fi
   else
     cmd=$($PY -c 'import json,sys;print(json.load(open(sys.argv[1]))["command"])' "$f")
-    t0=$(date +%s)
-    if ssh "$L40S_SSH" "cd '$L40S_SRV' && OUT='$L40S_OUT/$group' SRV='$L40S_SRV' GEMX='${L40S_GEMX_DIR:-$L40S_OUT/gemx}' VIDEOS='${L40S_COMFY_OUT:-}' bash -lc $(printf %q "$cmd")" > "run/$job.log" 2>&1; then
-      ok=$((ok+1)); echo "OK $job seconds=$(( $(date +%s) - t0 ))"
+    # "expect": file glob in $GEMX that the job must (re)write; zero new matches = FAIL even if the command exited 0
+    expect=$($PY -c 'import json,sys;print(json.load(open(sys.argv[1])).get("expect",""))' "$f")
+    gemx=${L40S_GEMX_DIR:-$L40S_OUT/gemx}
+    t0=$(date +%s); rt0=$(ssh "$L40S_SSH" date +%s)
+    if ssh "$L40S_SSH" "cd '$L40S_SRV' && OUT='$L40S_OUT/$group' SRV='$L40S_SRV' GEMX='$gemx' VIDEOS='${L40S_COMFY_OUT:-}' bash -lc $(printf %q "$cmd")" > "run/$job.log" 2>&1 \
+      && { [ -z "$expect" ] || { n=$(ssh "$L40S_SSH" "find '$gemx' -maxdepth 1 -name '$expect' -newermt @$rt0 | wc -l") && [ "$n" -gt 0 ]; } \
+           || { echo "no new $expect in $gemx" >> "run/$job.log"; false; }; }; then
+      ok=$((ok+1)); echo "OK $job seconds=$(( $(date +%s) - t0 ))${expect:+ new=$n}"
     else
       fail=$((fail+1)); echo "FAIL $job seconds=$(( $(date +%s) - t0 )) log=run/$job.log: $(tail -1 "run/$job.log")"
     fi
