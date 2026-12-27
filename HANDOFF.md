@@ -12,7 +12,7 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 | Fáze 2: `docs/IMPLEMENTATION.md` | Fable | kdekoli | ano (25. 12.) |
 | Fáze 3: G0, generátory na L40S a Sparku | Opus | M2 + SSH | ano (27. 12.) |
 | Fáze 3: M0 | Opus | MacBook | ano (27. 12.) |
-| Fáze 3: M1 | Opus | MacBook | část A hotová (27. 12.), část B na řadě (M0 hotové) |
+| Fáze 3: M1 | Opus | MacBook | ano (27. 12.) |
 | Fáze 3: M2, **schvaluje uživatel** | Opus | MacBook + SSH | ne |
 | Fáze 3: M3 | Opus | MacBook + SSH | ne |
 | Fáze 3: M4 | Opus | MacBook | ne |

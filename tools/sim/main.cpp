@@ -10,13 +10,12 @@
 
 #include "Bot.h"
 #include "MoveTable.h"
+#include "Runner.h"
 #include "Sim.h"
 
 using namespace ksim;
 
 namespace {
-
-struct ScriptEntry { uint32_t frame; int side; Input in; };
 
 bool ParseLevel(const std::string& s, BotLevel& out) {
     if (s == "easy") out = kBotEasy;
@@ -47,9 +46,8 @@ Input ParseKeys(const std::string& keys) {
     return in;
 }
 
-// Script: [{"frame": 0, "side": 0, "in": "FP"}, ...]. An entry holds until the next one for
-// that side. Keys: F forward, B back, D down, L block, P punch, K kick. Frames count from the
-// first Fight frame of each round. Scripted sides ignore the bot.
+// Script: [{"frame": 0, "side": 0, "in": "FP"}, ...] (semantics in Runner.h).
+// Keys: F forward, B back, D down, L block, P punch, K kick.
 bool LoadScript(const char* path, std::vector<ScriptEntry>& out) {
     std::ifstream f(path);
     if (!f) return false;
@@ -62,12 +60,10 @@ bool LoadScript(const char* path, std::vector<ScriptEntry>& out) {
         const std::string o = it->str();
         std::smatch a, b, c;
         if (!std::regex_search(o, a, fr) || !std::regex_search(o, b, sd) || !std::regex_search(o, c, in)) return false;
-        out.push_back({uint32_t(std::stoul(a[1])), std::stoi(b[1]), ParseKeys(c[1])});
+        out.push_back({uint32_t(std::stoul(a[1])), uint8_t(std::stoi(b[1])), ParseKeys(c[1])});
     }
     return true;
 }
-
-struct MoveStats { int used = 0, hit = 0, blocked = 0, whiff = 0; };
 
 // Reach test: a standing opponent at range-50 is hit, at range+100 it is not.
 int CheckReach() {
@@ -122,7 +118,6 @@ int main(int argc, char** argv) {
     BotLevel levels[2] = {kBotHard, kBotHard};
     Rules rules = kHeroRules;
     std::vector<ScriptEntry> script;
-    bool scripted[2] = {false, false};
 
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -142,52 +137,25 @@ int main(int argc, char** argv) {
             rules.damage_pct[1] = int16_t(std::atoi(q.c_str()));
         } else if (a == "--script" && has_val) {
             if (!LoadScript(argv[++i], script)) { std::fprintf(stderr, "bad script %s\n", argv[i]); return 64; }
-            for (const ScriptEntry& e : script) scripted[e.side] = true;
         } else { Usage(); return 64; }
     }
     if (matches < 1) { Usage(); return 64; }
 
     int wins[2] = {0, 0}, draws = 0, violations = 0, hung = 0;
     long long total_frames = 0;
-    MoveStats stats[kMoveCount];
+    MoveStats stats[kMoveCount] = {};
     std::vector<uint32_t> hashes;
 
+    const bool bots[2] = {true, true};
     for (int n = 0; n < matches; ++n) {
-        const uint32_t ms = seed + uint32_t(n);
-        Match m;
-        Init(m, rules, ms);
-        BotMemory mem[2];
-        BotInit(mem[0], ms * 2654435761u + 1);
-        BotInit(mem[1], ms * 2654435761u + 2);
-        Input held[2] = {};
-        size_t next = 0;
-        uint32_t fight_start = 0;
-        EPhase prev_phase = m.phase;
+        static Runner r;
+        RunnerInit(r, rules, seed + uint32_t(n), levels, bots, script.data(), uint32_t(script.size()));
         EventBuf ev{};
-        while (m.phase != EPhase::MatchEnd && m.frame < uint32_t(kMaxMatchFrames)) {
-            if (m.phase == EPhase::Fight && prev_phase != EPhase::Fight) { fight_start = m.frame; next = 0; held[0] = held[1] = Input{}; }
-            prev_phase = m.phase;
-            Input in[2];
-            for (int s = 0; s < 2; ++s) in[s] = BotThink(m, s, mem[s], levels[s]);
-            if (m.phase == EPhase::Fight) {
-                while (next < script.size() && script[next].frame <= m.frame - fight_start) {
-                    held[script[next].side] = script[next].in;
-                    ++next;
-                }
-            }
-            for (int s = 0; s < 2; ++s) if (scripted[s]) in[s] = held[s];
-            const bool was_first[2] = {m.f[0].state == EState::Attack && m.f[0].state_frame == 1,
-                                       m.f[1].state == EState::Attack && m.f[1].state_frame == 1};
-            Step(m, in, ev);
-            for (int s = 0; s < 2; ++s)   // count each attack once, also across hitstop
-                if (m.f[s].state == EState::Attack && m.f[s].state_frame == 1 && !was_first[s])
-                    ++stats[m.f[s].move_id].used;
-            for (int e = 0; e < ev.n; ++e) {
-                const Event& x = ev.e[e];
-                if (x.type == EEvent::Hit) ++stats[x.move_id].hit;
-                else if (x.type == EEvent::Blocked) ++stats[x.move_id].blocked;
-                else if (x.type == EEvent::Whiff) ++stats[x.move_id].whiff;
-            }
+        while (!RunnerDone(r)) RunnerStep(r, nullptr, ev);
+        const Match& m = r.m;
+        for (int i = 0; i < kMoveCount; ++i) {
+            stats[i].used += r.stats[i].used; stats[i].hit += r.stats[i].hit;
+            stats[i].blocked += r.stats[i].blocked; stats[i].whiff += r.stats[i].whiff;
         }
         if (m.phase != EPhase::MatchEnd) ++hung;
         violations += m.violations;

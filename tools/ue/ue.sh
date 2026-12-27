@@ -4,6 +4,7 @@
 #   ue.sh map                         (re)create Content/Karateka/Arenas/L_Arena.umap
 #   ue.sh shot <name> [--frame N]     run the game offscreen, save Saved/Shots/<name>_<N>.png (default N=60)
 #   ue.sh run [--script f.json] [--bots a,b] [--shots f1,f2]   run the game offscreen with test switches
+#   ue.sh botmatch [N]                N bot matches hard,hard without rendering, Saved/botmatch.json must equal karateka_sim
 #   ue.sh bg <command> [args]         same command under nohup (log and PID in run/), returns at once
 #   ue.sh wait <command>              wait for a bg command, print its result
 # Prints only errors and the last 20 log lines. Full logs: run/ue-<command>.log.
@@ -27,7 +28,7 @@ wait_engine() {
   local said=0
   while pgrep -f "$ENGINE_PATTERN" >/dev/null; do
     [[ $said == 1 ]] || { echo "ue.sh: waiting for another engine process to finish"; said=1; }
-    sleep 60
+    sleep 5   # short poll: other projects take the engine in longer gaps
   done
 }
 
@@ -54,7 +55,7 @@ make_map() {
 run_game() {
   local name="$1"; shift
   run_logged "$name" "$EDITOR" "$PROJECT" /Game/Karateka/Arenas/L_Arena -game -AgentMode -AgentModeTextStdOut \
-    -windowed -ResX=1280 -ResY=720 -nosound -stdout -unattended -ExitTimeout=900 -NoProgressTimeout=300 "$@"
+    -windowed -ResX=1280 -ResY=720 -nosound -stdout -unattended -ExitTimeout=1800 -NoProgressTimeout=900 "$@"
 }
 
 cmd="${1:-}"; shift || true
@@ -86,6 +87,20 @@ case "$cmd" in
     done
     run_game run "${extra[@]}"
     ;;
+  botmatch)
+    n="${1:-100}"
+    rm -f "$ROOT/Saved/botmatch.json"
+    rc=0
+    run_logged botmatch "$EDITOR" "$PROJECT" /Game/Karateka/Arenas/L_Arena -game -nullrhi -nosound -stdout -unattended \
+      -Bots=hard,hard -Matches="$n" -SimSteps=600 -Seed=1 || rc=$?
+    grep -h "BOTMATCH DONE" "$RUN/ue-botmatch.log" | tail -1 || { echo "ue.sh botmatch: no BOTMATCH DONE" >&2; exit 1; }
+    make -s -C "$ROOT/tools/sim" karateka_sim
+    "$ROOT/tools/sim/karateka_sim" --matches "$n" --bots hard,hard --seed 1 --json >"$RUN/botmatch_cli.json" || true
+    # Same seed, same bots: the game must reproduce the CLI byte for byte (wins, move stats, every hash).
+    cmp "$ROOT/Saved/botmatch.json" "$RUN/botmatch_cli.json" || { echo "ue.sh botmatch: game differs from CLI" >&2; exit 1; }
+    echo "BOTMATCH OK: game == karateka_sim, $n matches, game exit $rc"
+    exit $rc
+    ;;
   bg)
     sub="${1:?ue.sh bg <command> [args]}"
     nohup "$0" "$@" >"$RUN/bg-$sub.log" 2>&1 &
@@ -98,5 +113,5 @@ case "$cmd" in
     while kill -0 "$pid" 2>/dev/null; do sleep 30; done
     tail -30 "$RUN/bg-$sub.log"
     ;;
-  *) sed -n '2,9p' "$0"; exit 2 ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
 esac

@@ -1,7 +1,7 @@
 # Stroje
 
 Ověřeno 25. 12. 2026 (fáze 1), MacBook 27. 12. (M0). Řídí M2 přes SSH aliasy `spark`, `tcloud` (L40S) a `macbook`;
-Unreal kroky dělá session přímo na MacBooku.
+Unreal kroky dělá session přímo na MacBooku. Uživatel nemusí nic doinstalovat (stav 27. 12.).
 
 ## M2 (Mac mini, řídicí stroj)
 
@@ -57,5 +57,3 @@ Unreal kroky dělá session přímo na MacBooku.
 - Přístup jen přes VPN.
 - ComfyUI s modely: Wan 2.2 t2v a i2v 14B fp8, Qwen-Image a Qwen-Image-Edit 2509 (fp8), FLUX.
 - GEM-X (video → skeleton) nikde nainstalovaný není. Blender na L40S není.
-
-Uživatel nemusí nic doinstalovat (stav 27. 12.).

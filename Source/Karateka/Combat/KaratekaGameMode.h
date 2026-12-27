@@ -7,7 +7,7 @@
 class AStaticMeshActor;
 class UStaticMesh;
 
-// Builds the whole scene at run time in the empty map L_Arena: floor, light, camera and two fighter boxes.
+// Builds the whole scene at run time in the empty map L_Arena: floor, lights, camera and the AFightDirector (fight and fighters).
 UCLASS()
 class KARATEKA_API AKaratekaGameMode : public AGameModeBase
 {

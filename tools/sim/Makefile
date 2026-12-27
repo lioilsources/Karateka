@@ -5,8 +5,8 @@ AI    := $(ROOT)/Source/Karateka/AI
 BUILD := build
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wshadow -pedantic
 INC   := -I$(SIM) -I$(AI)
-CORE  := $(SIM)/Sim.cpp $(AI)/Bot.cpp
-HDRS  := $(wildcard $(SIM)/*.h) $(AI)/Bot.h
+CORE  := $(SIM)/Sim.cpp $(AI)/Bot.cpp $(AI)/Runner.cpp
+HDRS  := $(wildcard $(SIM)/*.h) $(AI)/Bot.h $(AI)/Runner.h
 
 .PHONY: all test clean
 

@@ -1,5 +1,8 @@
 #include "Combat/KaratekaGameMode.h"
 
+#include "Combat/FightDirector.h"
+#include "Dev/DebugHud.h"
+
 #include "Karateka.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -16,25 +19,18 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
-namespace
-{
-// Fighter box 50x50x175 cm; the engine cube is 100 cm. Centres 2 m apart on the fight line (X).
-const FVector BoxScale(0.5, 0.5, 1.75);
-constexpr double BoxHalfGap = 100.0;
-} // namespace
-
 AKaratekaGameMode::AKaratekaGameMode()
 {
 	DefaultPawnClass = ASpectatorPawn::StaticClass();
+	HUDClass = ADebugHud::StaticClass();
 }
 
 void AKaratekaGameMode::StartPlay()
 {
 	Super::StartPlay();
 
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-	if (!Cube || !Plane)
+	if (!Plane)
 	{
 		UE_LOG(LogKarateka, Error, TEXT("Basic shapes missing"));
 		return;
@@ -42,11 +38,9 @@ void AKaratekaGameMode::StartPlay()
 
 	UWorld* World = GetWorld();
 	SpawnShape(Plane, FVector::ZeroVector, FVector(30.0, 30.0, 1.0), FLinearColor(0.35f, 0.35f, 0.33f));
-	SpawnShape(Cube, FVector(-BoxHalfGap, 0.0, 87.5), BoxScale, FLinearColor(0.02f, 0.08f, 0.9f));
-	SpawnShape(Cube, FVector(BoxHalfGap, 0.0, 87.5), BoxScale, FLinearColor(0.9f, 0.03f, 0.02f));
 
 	// Sun from behind the camera so the faces it sees are lit, plus a flat sky fill.
-	ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0, 0, 500), FRotator(-40.0, 70.0, 0.0));
+	ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0, 0, 500), FRotator(-40.0, -70.0, 0.0));
 	if (Sun)
 	{
 		Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
@@ -63,12 +57,12 @@ void AKaratekaGameMode::StartPlay()
 		SkyComp->RecaptureSky();
 	}
 
-	// Side view of the fight line.
-	ACameraActor* Camera = World->SpawnActor<ACameraActor>(FVector(0.0, -650.0, 160.0), FRotator(-5.0, 90.0, 0.0));
+	// Side view of the fight line from +Y, so world +X is screen right (side 0, blue, starts left).
+	// AFightDirector moves it after the fighters every tick.
+	ACameraActor* Camera = World->SpawnActor<ACameraActor>(FVector(0.0, 650.0, 110.0), FRotator(0.0, -90.0, 0.0));
 	if (Camera)
 	{
 		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
-		Camera->GetCameraComponent()->SetFieldOfView(60.0f);
 		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 		{
 			if (APlayerController* PC = It->Get())
@@ -77,6 +71,11 @@ void AKaratekaGameMode::StartPlay()
 				PC->SetViewTarget(Camera);
 			}
 		}
+	}
+	// The fight: simulation, fighter boxes (spawned by the director) and camera follow.
+	if (AFightDirector* Director = World->SpawnActor<AFightDirector>())
+	{
+		Director->SetCamera(Camera);
 	}
 	UE_LOG(LogKarateka, Display, TEXT("KARATEKA SCENE READY"));
 }

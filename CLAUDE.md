@@ -34,8 +34,10 @@ Příkazy (ověřeno v M0 na MacBooku; Unreal jen přes `tools/ue/ue.sh`, spouš
 tools/ue/ue.sh build                 # KaratekaEditor (Build.sh), chybí-li L_Arena, vytvoří ji (make_map.py)
 tools/ue/ue.sh shot m0 [--frame N]   # hra bez okna (-AgentMode), snímek Saved/Shots/m0_N.png, pak konec
 python3 tools/check/shot_stats.py Saved/Shots/m0_*.png   # SHOT OK 1280x720 blue=1 red=1
+tools/ue/ue.sh botmatch 100         # 100 zápasů hard,hard bez vykreslení; Saved/botmatch.json == karateka_sim
+tools/ue/ue.sh run --bots normal,normal --shots 120,300,600   # hra s boty, snímky Saved/Shots/run_N.png
 tools/ue/ue.sh bg <příkaz> ; tools/ue/ue.sh wait <příkaz>   # dlouhé běhy přes nohup, log run/bg-<příkaz>.log
-make -C tools/sim test               # simulace a testy bez UE
+make -C tools/sim test               # simulace a testy bez UE (sdílí AI/Runner.* s hrou)
 ```
 
 - Strom enginu je sdílený s jinými projekty: `ue.sh` čeká, dokud běží cizí UBT/UAT/editor; cizí procesy nikdy nezabíjet.

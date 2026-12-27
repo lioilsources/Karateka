@@ -1,6 +1,7 @@
 #include "Dev/ShotSubsystem.h"
 
 #include "Karateka.h"
+#include "Engine/Engine.h"
 #include "HAL/FileManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -43,6 +44,11 @@ void UShotSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		IFileManager::Get().Delete(*ShotPath(F), false, true, true);
 	}
 	bActive = true;
+	// Shots include the HUD; keep engine on-screen warnings out of them.
+	if (GEngine)
+	{
+		GEngine->bEnableOnScreenDebugMessages = false;
+	}
 	UE_LOG(LogKarateka, Display, TEXT("SHOT armed name=%s frames=%s"), *Name, *Csv);
 }
 
@@ -62,7 +68,7 @@ void UShotSubsystem::Tick(float DeltaTime)
 		++Frame;
 		if (Frame == Frames[NextIndex])
 		{
-			FScreenshotRequest::RequestScreenshot(ShotPath(Frame), false, false);
+			FScreenshotRequest::RequestScreenshot(ShotPath(Frame), true, false); // with the HUD
 			UE_LOG(LogKarateka, Display, TEXT("SHOT requested %s"), *ShotPath(Frame));
 			++NextIndex;
 		}
