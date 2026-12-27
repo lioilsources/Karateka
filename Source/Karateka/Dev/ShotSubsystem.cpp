@@ -1,6 +1,8 @@
 #include "Dev/ShotSubsystem.h"
 
 #include "Karateka.h"
+#include "Combat/FightDirector.h"
+#include "EngineUtils.h"
 #include "Engine/Engine.h"
 #include "HAL/FileManager.h"
 #include "Misc/CommandLine.h"
@@ -44,6 +46,7 @@ void UShotSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		IFileManager::Get().Delete(*ShotPath(F), false, true, true);
 	}
 	bActive = true;
+	bSim = FParse::Param(FCommandLine::Get(), TEXT("ShotSim"));
 	// Shots include the HUD; keep engine on-screen warnings out of them.
 	if (GEngine)
 	{
@@ -57,10 +60,46 @@ FString UShotSubsystem::ShotPath(int32 F) const
 	return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / FString::Printf(TEXT("%s_%d.png"), *Name, F));
 }
 
+bool UShotSubsystem::HoldsSim() const
+{
+	if (!bActive || !bSim)
+	{
+		return false;
+	}
+	return !Pending.IsEmpty() || (GShaderCompilingManager && GShaderCompilingManager->GetNumRemainingJobs() > 0);
+}
+
 void UShotSubsystem::Tick(float DeltaTime)
 {
 	if (GShaderCompilingManager && GShaderCompilingManager->GetNumRemainingJobs() > 0)
 	{
+		return;
+	}
+	if (bSim && NextIndex < Frames.Num())
+	{
+		if (!Pending.IsEmpty())
+		{
+			if (IFileManager::Get().FileSize(*Pending) <= 0)
+			{
+				return;
+			}
+			Pending.Reset();
+		}
+		const UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+		TActorIterator<AFightDirector> It(const_cast<UWorld*>(World));
+		if (!World || !It)
+		{
+			return;
+		}
+		const int32 SimFrame = int32(It->GetMatch().frame);
+		if (SimFrame >= Frames[NextIndex])
+		{
+			Frame = Frames[NextIndex];
+			Pending = ShotPath(Frame);
+			FScreenshotRequest::RequestScreenshot(Pending, true, false);
+			UE_LOG(LogKarateka, Display, TEXT("SHOT requested %s sim=%d"), *Pending, SimFrame);
+			++NextIndex;
+		}
 		return;
 	}
 	if (NextIndex < Frames.Num())

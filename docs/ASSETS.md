@@ -36,3 +36,5 @@ huggingface.co/nvidia/GEM-X, huggingface.co/nvidia/SOMA-X.
 | Koncept herní postavy (4 kandidáti, vybrán `m2_hero_concept_00`) | Qwen-Image, Spark (`m2_hero_concept`) | `generated/m2_hero/` | jen podklad pro síť; vzhled schvaluje uživatel |
 | Síť herní postavy `SK_Hero` (textura 2048, ≤ 30k trojúhelníků po `fit_rig.py`) | TRELLIS.2, Spark (`m2_hero_mesh`) + Blender | `generated/m2_hero/`, `generated/work/hero/` | ano, po schválení vzhledu |
 | Kostra `SK_Hero` (`Data/rig/skeleton.json`, 25 kostí) | vlastní (M2) | repo | ano |
+| Animace `AS_Hero_FrontKick` (pokus `t1`, 32 snímků @ 60 fps) | Wan 2.2 + GEM-X (L40S), `retarget`/`polish`/`retime` v Blenderu | `generated/work/front_kick/` → `Content/Karateka/Animations/Hero/FrontKick/` | ano, po schválení archu a smyčky |
+| `SK_Hero` v UE (síť, kostra, materiál, textura) | `tools/ue/import_assets.py` z `SK_Hero.fbx` | `Content/Karateka/Characters/Hero/` | ano, po schválení |

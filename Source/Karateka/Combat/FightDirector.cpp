@@ -4,7 +4,9 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Combat/FighterActor.h"
+#include "Dev/ShotSubsystem.h"
 #include "Dom/JsonObject.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -199,6 +201,17 @@ void AFightDirector::Tick(float DeltaSeconds)
 		if (++MatchEndTicks > RestartTicks)
 		{
 			StartMatch(Run.m.rng + 1);
+		}
+	}
+	else if (UShotSubsystem* Shots = GetGameInstance()->GetSubsystem<UShotSubsystem>(); Shots && FParse::Param(FCommandLine::Get(), TEXT("ShotSim")))
+	{
+		// Review shots: one sim frame per tick, held while a shot is pending (deterministic pictures, see ShotSubsystem).
+		if (!Shots->HoldsSim())
+		{
+			StepOnce();
+			const ksim::Fighter& F = Run.m.f[0];
+			UE_LOG(LogKarateka, Display, TEXT("SIMFRAME frame=%u s0_state=%d s0_move=%d s0_sf=%d s1_state=%d gap_mm=%d"), Run.m.frame,
+				int32(F.state), int32(F.move_id), int32(F.state_frame), int32(Run.m.f[1].state), FMath::Abs(Run.m.f[1].x_mm - F.x_mm));
 		}
 	}
 	else if (SimSteps > 0)

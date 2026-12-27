@@ -4,6 +4,9 @@
 #   ue.sh map                         (re)create Content/Karateka/Arenas/L_Arena.umap
 #   ue.sh shot <name> [--frame N]     run the game offscreen, save Saved/Shots/<name>_<N>.png (default N=60)
 #   ue.sh run [--script f.json] [--bots a,b] [--shots f1,f2]   run the game offscreen with test switches
+#   ue.sh import                      import generated/work FBX (SK_Hero, AS_Hero_*) into Content/Karateka (import_assets.py)
+#   ue.sh review <move>               demo script Data/scripts/<move>_demo.json, one shot per sim frame of the move
+#                                     (Saved/Shots/<move>_<frame>.png), then tools/check/move_review.py -> sheet + loop.gif
 #   ue.sh botmatch [N]                N bot matches hard,hard without rendering, Saved/botmatch.json must equal karateka_sim
 #   ue.sh bg <command> [args]         same command under nohup (log and PID in run/), returns at once
 #   ue.sh wait <command>              wait for a bg command, print its result
@@ -67,6 +70,22 @@ case "$cmd" in
     [[ -f "$ROOT/Content/Karateka/Arenas/L_Arena.umap" ]] || make_map
     ;;
   map) make_map ;;
+  import)
+    run_logged import "$EDITOR-Cmd" "$PROJECT" -run=pythonscript -script="$ROOT/tools/ue/import_assets.py" \
+      -unattended -nullrhi -nosplash -stdout -FullStdOutLogOutput || true
+    grep -h "IMPORT " "$RUN/ue-import.log" | grep -v "^LogPython: Error" | sed 's/^.*IMPORT /IMPORT /' | tail -4
+    grep -q "IMPORT OK" "$RUN/ue-import.log" || { echo "ue.sh import: no IMPORT OK" >&2; exit 1; }
+    ;;
+  review)
+    move="${1:?ue.sh review <move>}"
+    # frames of the move's sim run: the demo starts the move at a fixed match frame (tools/check/move_review.py --frames)
+    frames="$(python3 "$ROOT/tools/check/move_review.py" "$move" --frames)"
+    rm -f "$ROOT"/Saved/Shots/"$move"_*.png
+    run_game "review-$move" -Script="$ROOT/Data/scripts/${move}_demo.json" -Shot="$move" -ShotSim -ShotFrames="$frames" -RefCube
+    grep -q "SHOT DONE" "$RUN/ue-review-$move.log" || { echo "ue.sh review: no SHOT DONE" >&2; exit 1; }
+    grep -h "FIGHTER_CHECK\|FIGHTER_REACH" "$RUN/ue-review-$move.log" | sed 's/^.*FIGHTER_/FIGHTER_/' | head -12
+    python3 "$ROOT/tools/check/move_review.py" "$move" --log "$RUN/ue-review-$move.log"
+    ;;
   shot)
     name="${1:?ue.sh shot <name> [--frame N]}"; shift
     frame=60
@@ -113,5 +132,5 @@ case "$cmd" in
     while kill -0 "$pid" 2>/dev/null; do sleep 30; done
     tail -30 "$RUN/bg-$sub.log"
     ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
 esac

@@ -6,10 +6,14 @@
 #include "FighterActor.generated.h"
 
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
+class UAnimSequence;
 class UMaterialInstanceDynamic;
 
-// Visual of one ksim::Fighter on the fight line. M1: a box body and a limb box (attack, block).
-// The simulation drives it; the actor has no logic of its own.
+// Visual of one ksim::Fighter on the fight line. The simulation drives it; the actor has no logic of its own.
+// M2: the SK_Hero mesh (when imported) replaces the box body. A move with a clip AS_Hero_<Move> shows the clip at
+// time (state_frame - 1) / 60 (AnimationSingleNode, paused, pose refreshed in ShowState); every other state holds
+// the guard pose (frame 0 of any clip). Moves without a clip keep the M1 limb box, block keeps the shield box.
 UCLASS()
 class KARATEKA_API AFighterActor : public AActor
 {
@@ -23,6 +27,13 @@ public:
 	void OnSimEvent(const ksim::Event& E, int32 Side);
 
 private:
+	void ShowMesh(const ksim::Fighter& F, bool bDown);
+	void LogCheck(const ksim::Fighter& F, const TCHAR* Tag);
+
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Mesh;
+	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Clips;   // per move id, may be null
+	UPROPERTY() TObjectPtr<UAnimSequence> GuardClip;
+	bool bChecked = false;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Limb;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyMat;

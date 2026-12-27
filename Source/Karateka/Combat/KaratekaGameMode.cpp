@@ -18,6 +18,8 @@
 #include "GameFramework/SpectatorPawn.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 AKaratekaGameMode::AKaratekaGameMode()
 {
@@ -38,6 +40,15 @@ void AKaratekaGameMode::StartPlay()
 
 	UWorld* World = GetWorld();
 	SpawnShape(Plane, FVector::ZeroVector, FVector(30.0, 30.0, 1.0), FLinearColor(0.35f, 0.35f, 0.33f));
+
+	// -RefCube: a 180 cm tall, 20 cm wide reference post behind the left fighter (import scale check, M2).
+	if (FParse::Param(FCommandLine::Get(), TEXT("RefCube")))
+	{
+		if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+		{
+			SpawnShape(Cube, FVector(-150.0, -60.0, 90.0), FVector(0.2, 0.2, 1.8), FLinearColor(0.9f, 0.6f, 0.1f));
+		}
+	}
 
 	// Sun from behind the camera so the faces it sees are lit, plus a flat sky fill.
 	ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0, 0, 500), FRotator(-40.0, -70.0, 0.0));

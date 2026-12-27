@@ -1,7 +1,11 @@
 #include "Combat/FighterActor.h"
 
 #include "Combat/Sim/MoveTable.h"
+#include "Karateka.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -15,6 +19,22 @@ constexpr double LimbThick = 12.0;
 const FLinearColor LimbIdle(0.55f, 0.55f, 0.5f);
 const FLinearColor LimbActive(1.0f, 0.85f, 0.0f);
 const FLinearColor LimbBlock(0.9f, 0.9f, 0.9f);
+const TCHAR* HeroMesh = TEXT("/Game/Karateka/Characters/Hero/SK_Hero.SK_Hero");
+constexpr double SimFps = 60.0;
+
+// "front_kick" -> "FrontKick"
+FString Camel(const char* Id)
+{
+	FString Out;
+	bool bUp = true;
+	for (const char* C = Id; *C; ++C)
+	{
+		if (*C == '_') { bUp = true; continue; }
+		Out.AppendChar(bUp ? FChar::ToUpper(TCHAR(*C)) : TCHAR(*C));
+		bUp = false;
+	}
+	return Out;
+}
 
 // Box of the engine cube (100 cm, centred) between x0..x1, z0..z1 in cm of the fighter, facing +X.
 void PlaceBox(UStaticMeshComponent* C, double X0, double X1, double Z0, double Z1, double Depth, int8 Facing)
@@ -38,6 +58,11 @@ AFighterActor::AFighterActor()
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
+	Mesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Mesh"));
+	Mesh->SetupAttachment(RootComponent);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Mesh->SetVisibility(false);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (Cube.Succeeded())
 	{
@@ -75,10 +100,34 @@ void AFighterActor::ShowState(const ksim::Fighter& F)
 {
 	using ksim::EState;
 	SetActorLocation(FVector(F.x_mm * MmToCm, 0.0, 0.0));
+	if (!Mesh->GetSkeletalMeshAsset())
+	{
+		// First call: load the hero and its clips once (soft paths, the game runs without them as boxes).
+		if (USkeletalMesh* Sk = LoadObject<USkeletalMesh>(nullptr, HeroMesh, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			Mesh->SetSkeletalMeshAsset(Sk);
+			Mesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			Clips.SetNum(ksim::kMoveCount);
+			for (int32 K = 0; K < ksim::kMoveCount; ++K)
+			{
+				const FString Name = Camel(ksim::kMoves[K].id);
+				const FString Path = FString::Printf(TEXT("/Game/Karateka/Animations/Hero/%s/AS_Hero_%s.AS_Hero_%s"), *Name, *Name, *Name);
+				Clips[K] = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+				GuardClip = GuardClip ? GuardClip : Clips[K];
+			}
+			UE_LOG(LogKarateka, Display, TEXT("FIGHTER mesh=%s guard=%s"), *Sk->GetName(), GuardClip ? *GuardClip->GetName() : TEXT("none"));
+		}
+	}
 
 	const bool bCrouch = F.state == EState::Crouch || F.state == EState::BlockLow || F.state == EState::GetUp
 		|| (F.state == EState::BlockStun && F.block_low);
 	const bool bDown = F.state == EState::Knockdown || F.state == EState::KO;
+	const bool bHero = Mesh->GetSkeletalMeshAsset() && GuardClip;
+	if (bHero)
+	{
+		ShowMesh(F, bDown);
+	}
+	Body->SetVisibility(!bHero || bDown);
 	if (bDown)
 	{
 		PlaceBox(Body, -87.5, 87.5, 0.0, 40.0, BodyDepth, F.facing);
@@ -90,7 +139,8 @@ void AFighterActor::ShowState(const ksim::Fighter& F)
 
 	bool bLimb = false;
 	FLinearColor LimbColor = LimbIdle;
-	if (F.state == EState::Attack && F.move_id < ksim::kMoveCount)
+	const bool bClip = bHero && F.state == EState::Attack && F.move_id < ksim::kMoveCount && Clips[F.move_id];
+	if (F.state == EState::Attack && F.move_id < ksim::kMoveCount && !bClip)
 	{
 		const ksim::MoveDef& Mv = ksim::kMoves[F.move_id];
 		const int32 T = F.state_frame;
@@ -129,4 +179,64 @@ void AFighterActor::ShowState(const ksim::Fighter& F)
 		BodyMat->SetVectorParameterValue(TEXT("Color"), bFlash ? FMath::Lerp(Color, FLinearColor::White, 0.45f) : Color);
 	}
 	FlashTicks = FMath::Max(0, FlashTicks - 1);
+}
+
+void AFighterActor::ShowMesh(const ksim::Fighter& F, bool bDown)
+{
+	using ksim::EState;
+	// Knockdown has no clip yet (M3): the lying box stands in for the body.
+	Mesh->SetVisibility(!bDown);
+	Mesh->SetRelativeRotation(FRotator(0.0, F.facing > 0 ? 0.0 : 180.0, 0.0));
+	UAnimSequence* Clip = GuardClip;
+	double Time = 0.0;
+	if (F.state == EState::Attack && F.move_id < ksim::kMoveCount && Clips[F.move_id])
+	{
+		Clip = Clips[F.move_id];
+		Time = FMath::Clamp((double(F.state_frame) - 1.0) / SimFps, 0.0, double(Clip->GetPlayLength()));
+	}
+	if (Mesh->AnimationData.AnimToPlay != Clip)
+	{
+		Mesh->SetAnimation(Clip);
+		Mesh->Stop();
+	}
+	// The sim owns time: set the position and refresh the bones now, so this frame's picture shows this sim frame.
+	Mesh->SetPosition(float(Time), false);
+	Mesh->TickAnimation(0.0f, false);
+	Mesh->RefreshBoneTransforms();
+	if (!bChecked && !bDown)
+	{
+		bChecked = true;
+		LogCheck(F, TEXT("CHECK"));
+	}
+	if (F.state == EState::Attack && F.move_id < ksim::kMoveCount)
+	{
+		const ksim::MoveDef& Mv = ksim::kMoves[F.move_id];
+		if (F.state_frame > Mv.startup && F.state_frame <= Mv.startup + Mv.active)
+		{
+			LogCheck(F, TEXT("REACH"));
+		}
+	}
+}
+
+void AFighterActor::LogCheck(const ksim::Fighter& F, const TCHAR* Tag)
+{
+	// Numbers for the import check: heights in cm above the floor, x relative to the fighter along its facing.
+	const FVector O = GetActorLocation();
+	auto Rel = [&](const TCHAR* Bone) { const FVector P = Mesh->GetBoneLocation(FName(Bone)) - O; return FVector(P.X * F.facing, P.Y, P.Z); };
+	if (FCString::Strcmp(Tag, TEXT("CHECK")) == 0)
+	{
+		const FBoxSphereBounds Ref = Mesh->GetSkeletalMeshAsset()->GetBounds();
+		const FBox Pose = Mesh->Bounds.GetBox();
+		UE_LOG(LogKarateka, Display,
+			TEXT("FIGHTER_CHECK facing=%d bones=%d ref_height=%.1f ref_zmin=%.1f pose_zmin=%.1f pose_zmax=%.1f head_z=%.1f head_x=%.1f toe_dx_l=%.1f toe_dx_r=%.1f"),
+			F.facing, Mesh->GetNumBones(), 2.0 * Ref.BoxExtent.Z, Ref.Origin.Z - Ref.BoxExtent.Z, Pose.Min.Z - O.Z, Pose.Max.Z - O.Z,
+			Rel(TEXT("head")).Z, Rel(TEXT("head")).X, (Rel(TEXT("ball_l")) - Rel(TEXT("foot_l"))).X, (Rel(TEXT("ball_r")) - Rel(TEXT("foot_r"))).X);
+	}
+	else
+	{
+		const ksim::MoveDef& Mv = ksim::kMoves[F.move_id];
+		const FVector Strike = Rel(TEXT("foot_r"));
+		UE_LOG(LogKarateka, Display, TEXT("FIGHTER_REACH move=%hs sf=%d foot_r_x=%.1f foot_r_z=%.1f hitbox_x=%d..%d hitbox_z=%d..%d (cm)"),
+			Mv.id, F.state_frame, Strike.X, Strike.Z, Mv.hb_x0 / 10, Mv.hb_x1 / 10, Mv.hb_z0 / 10, Mv.hb_z1 / 10);
+	}
 }

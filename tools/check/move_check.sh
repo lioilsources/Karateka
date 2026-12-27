@@ -2,8 +2,8 @@
 # One-line check of a finished move: joints, reach, boundary and the in-game contact sheet.
 #   tools/check/move_check.sh front_kick
 # -> front_kick OK joints=0 reach=ok boundary=ok sheet=generated/review/front_kick/sheet.png
-# The sheet is composed from Saved/Shots/<move>_*.png (8 in-game frames, taken on the UE host by the M2 step 4
-# demo script); without them the line says sheet=pending and the result is PARTIAL (exit 2).
+# The sheet (and loop.gif) come from tools/check/move_review.py over the shots of `ue.sh review <move>`;
+# without them the line says sheet=pending and the result is PARTIAL (exit 2).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 move=${1:?usage: move_check.sh <move>}
@@ -13,12 +13,11 @@ n=$(sed -n 's/.*violations=\([0-9]*\).*/\1/p' <<<"$j"); n=${n:-?}
 $PY tools/check/reach.py --move "$move" >"run/move_check_reach.txt"; rr=$?
 $PY tools/check/boundary.py --move "$move" >"run/move_check_boundary.txt"; br=$?
 reach=$([ $rr -eq 0 ] && echo ok || echo bad); boundary=$([ $br -eq 0 ] && echo ok || echo bad)
-shots=$(ls Saved/Shots/"$move"_*.png 2>/dev/null | head -8)
+# The sheet comes from the in-game review run (tools/ue/ue.sh review <move>: shots + run/ue-review-<move>.log).
 sheet=pending
-if [ -n "$shots" ]; then
-  out=generated/review/$move/sheet.png; mkdir -p "$(dirname "$out")"
-  # shellcheck disable=SC2086
-  $PY tools/check/contact_sheet.py "$out" $shots --cell 240 --cols 4 >/dev/null && sheet=$out
+log=run/ue-review-$move.log
+if [ -f "$log" ] && ls Saved/Shots/"$move"_*.png >/dev/null 2>&1; then
+  r=$($PY tools/check/move_review.py "$move" --log "$log") && sheet=$(sed -n 's/.*sheet=\([^ ]*\).*/\1/p' <<<"$r")
 fi
 status=OK; rc=0
 if [ $jr -ne 0 ] || [ $rr -ne 0 ] || [ $br -ne 0 ]; then status=BAD; rc=1
