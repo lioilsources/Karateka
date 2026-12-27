@@ -13,7 +13,7 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 | Fáze 3: G0, generátory na L40S a Sparku | Opus | M2 + SSH | ano (27. 12.) |
 | Fáze 3: M0 | Opus | MacBook | ano (27. 12.) |
 | Fáze 3: M1 | Opus | MacBook | ano (27. 12.) |
-| Fáze 3: M2, **schvaluje uživatel** | Opus | MacBook + SSH | ne |
+| Fáze 3: M2, **schvaluje uživatel** | Opus | MacBook + SSH | čeká: okno qctl (L40S) a schválení vzhledu (kroky 1–2 hotové 27. 12. na M2: kostra, postava, rig, skripty; viz `docs/STATUS.md`) |
 | Fáze 3: M3 | Opus | MacBook + SSH | ne |
 | Fáze 3: M4 | Opus | MacBook | ne |
 | Fáze 3: M5 | Opus | MacBook + SSH | ne |

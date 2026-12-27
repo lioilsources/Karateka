@@ -11,6 +11,7 @@ BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
 # ComfyUI on Spark (reachable from M2). Leave empty to derive http://<ssh hostname of SPARK_SSH>:8188
 SPARK_SSH=spark
 SPARK_COMFY_URL=
+SPARK_COMFY_OUT=/path/to/ComfyUI/output   # on Spark; for files not listed in ComfyUI history (Trellis2 GLB)
 
 # L40S: ssh alias, ComfyUI URL (tunnel) and output root on the box
 L40S_SSH=tcloud

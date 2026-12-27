@@ -1,0 +1,125 @@
+{
+ "name": "m2_hero_concept",
+ "group": "m2_hero",
+ "kind": "comfy",
+ "model": "Qwen-Image fp8 (Apache-2.0)",
+ "params": {
+  "name": "m2_hero_concept",
+  "seed": 2201,
+  "steps": 24,
+  "width": 1104,
+  "height": 1472,
+  "batch": 4
+ },
+ "workflow": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "qwen_image_fp8_e4m3fn.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "2": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "type": "qwen_image",
+    "device": "default"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "qwen_image_vae.safetensors"
+   }
+  },
+  "4": {
+   "class_type": "ModelSamplingAuraFlow",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "shift": 3.1
+   }
+  },
+  "5": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "Full-body character turnaround reference, front view, of an adult male karateka, athletic build, short neat dark black hair, clean-shaven, calm neutral face, wearing a plain off-white karate gi (light cotton jacket and trousers, sleeves to the wrists, trousers to the ankles), solid black belt tied at the waist, barefoot, skin clearly contrasting with the light gi. Standing straight in a symmetric A-pose: feet shoulder-width apart, legs straight and apart, arms straight and held away from the body at 40 degrees, palms facing down, fingers together, gap between arms and torso, gap between the legs. Entire body visible from head to feet with margin, centered, camera at chest height, orthographic-looking straight-on front view, plain flat light gray background, even soft studio lighting, no shadows, sharp focus, 3D character reference sheet, realistic."
+   }
+  },
+  "6": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "side view, three-quarter view, back view, fighting stance, bent arms, arms touching body, crossed legs, cropped, cut off feet, cut off head, extra limbs, extra fingers, deformed, fused limbs, text, watermark, logo, multiple people, busy background, dramatic shadows, motion blur, weapon, colored gi, black gi, patterns on clothes"
+   }
+  },
+  "7": {
+   "class_type": "EmptySD3LatentImage",
+   "inputs": {
+    "width": "{width}",
+    "height": "{height}",
+    "batch_size": "{batch}"
+   }
+  },
+  "8": {
+   "class_type": "KSampler",
+   "inputs": {
+    "model": [
+     "4",
+     0
+    ],
+    "positive": [
+     "5",
+     0
+    ],
+    "negative": [
+     "6",
+     0
+    ],
+    "latent_image": [
+     "7",
+     0
+    ],
+    "seed": "{seed}",
+    "steps": "{steps}",
+    "cfg": 3.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0
+   }
+  },
+  "9": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "8",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "10": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "9",
+     0
+    ],
+    "filename_prefix": "karateka/{name}"
+   }
+  }
+ }
+}

@@ -22,7 +22,20 @@ for job in "$@"; do
   f=tools/gen/jobs/$job.json
   group=$($PY -c 'import json,sys;print(json.load(open(sys.argv[1])).get("group","misc"))' "$f")
   if $PY tools/gen/comfy_job.py "$f" --url "$SPARK_COMFY_URL" --out "generated/$group" --input-dir .; then
-    ok=$((ok+1)); else fail=$((fail+1)); fi
+    ok=$((ok+1))
+    # files ComfyUI does not report in history (e.g. Trellis2ExportMesh GLB): "fetch_glob" relative to output/,
+    # newest match copied over ssh from $SPARK_COMFY_OUT
+    glob=$($PY -c 'import json,sys;j=json.load(open(sys.argv[1]));print(j.get("fetch_glob","").replace("{name}",j["name"]))' "$f")
+    if [ -n "$glob" ]; then
+      if [ -z "${SPARK_COMFY_OUT:-}" ]; then echo "WARN fetch_glob needs SPARK_COMFY_OUT in tools/local.conf"
+      else
+        src=$(ssh "$SPARK_SSH" "ls -t $SPARK_COMFY_OUT/$glob 2>/dev/null | head -1" 2>/dev/null)
+        name=$($PY -c 'import json,sys;print(json.load(open(sys.argv[1]))["name"])' "$f")
+        if [ -n "$src" ]; then scp -q "$SPARK_SSH:$src" "generated/$group/${name}_00.${src##*.}" && echo "fetched ${name}_00.${src##*.}"
+        else echo "WARN no file for $glob"; fi
+      fi
+    fi
+  else fail=$((fail+1)); fi
 done
 echo "run_spark done ok=$ok failed=$fail"
 [ "$fail" -eq 0 ]

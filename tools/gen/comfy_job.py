@@ -20,6 +20,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
+MESH_EXT = (".glb", ".gltf", ".obj", ".ply", ".stl")
+
 
 def http(url, data=None, headers=None, timeout=60):
     req = urllib.request.Request(url, data=data, headers=headers or {})
@@ -100,16 +102,22 @@ def main():
             msgs = [m for m in hist["status"].get("messages", []) if m[0] == "execution_error"]
             raise RuntimeError(json.dumps(msgs)[:400])
         files = []
+        entries = []
         for node_out in hist.get("outputs", {}).values():
-            for kind in ("images", "gifs", "videos"):
-                for f in node_out.get(kind, []):
-                    if f.get("type") != "output":
-                        continue
-                    q = urllib.parse.urlencode({"filename": f["filename"], "subfolder": f.get("subfolder", ""), "type": "output"})
-                    dst = os.path.join(a.out, f"{name}_{len(files):02d}{os.path.splitext(f['filename'])[1]}")
-                    with open(dst, "wb") as fh:
-                        fh.write(http(f"{url}/view?{q}", timeout=600))
-                    files.append(os.path.basename(dst))
+            for kind, lst in node_out.items():  # images, gifs, videos, 3d meshes ... any {filename, type} entry
+                for f in lst if isinstance(lst, list) else []:
+                    if isinstance(f, dict) and f.get("filename") and f.get("type", "output") == "output":
+                        entries.append(f)
+                    elif isinstance(f, str) and os.path.splitext(f)[1].lower() in MESH_EXT:
+                        rel = f.replace("\\", "/").split("/output/")[-1]  # absolute path -> relative to output/
+                        sub, fn = os.path.split(rel)
+                        entries.append({"filename": fn, "subfolder": sub, "type": "output"})
+        for f in entries:
+            q = urllib.parse.urlencode({"filename": f["filename"], "subfolder": f.get("subfolder", ""), "type": "output"})
+            dst = os.path.join(a.out, f"{name}_{len(files):02d}{os.path.splitext(f['filename'])[1]}")
+            with open(dst, "wb") as fh:
+                fh.write(http(f"{url}/view?{q}", timeout=600))
+            files.append(os.path.basename(dst))
         ts = {m[0]: m[1].get("timestamp") for m in hist["status"].get("messages", []) if isinstance(m[1], dict)}
         gpu_s = None
         if ts.get("execution_start") and ts.get("execution_success"):

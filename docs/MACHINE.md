@@ -10,7 +10,7 @@ Unreal kroky dělá session přímo na MacBooku. Uživatel nemusí nic doinstalo
 | Čip, paměť | Apple M2, 16 GB |
 | macOS, Xcode | 27.2.1, Xcode 27.2 (27B52) |
 | Volné místo | systémový disk jen 12 GB; externí svazek 1,4 TB (repo, budoucí UE projekt) |
-| Unreal Engine, Blender | **nejsou** (Unreal běží na MacBooku) |
+| Unreal Engine, Blender | Unreal **není** (běží na MacBooku); Blender 5.3.1, bez okna (`BLENDER` v `tools/local.conf`) |
 
 - Na M2 se nespouští iOS simulátor (pravidlo uživatele).
 
@@ -56,4 +56,4 @@ Unreal kroky dělá session přímo na MacBooku. Uživatel nemusí nic doinstalo
 - Sdílený sandbox jiného projektu. GPU okna jen přes jeho dispečer `qctl` (žádá se L40S session), výstupy do `/cold/karateka/`.
 - Přístup jen přes VPN.
 - ComfyUI s modely: Wan 2.2 t2v a i2v 14B fp8, Qwen-Image a Qwen-Image-Edit 2509 (fp8), FLUX.
-- GEM-X (video → skeleton) nikde nainstalovaný není. Blender na L40S není.
+- GEM-X je od G0 ve vlastním adresáři `karateka` na `/srv` (viz `L40S_SRV`). Blender na L40S není.

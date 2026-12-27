@@ -1,0 +1,35 @@
+{
+ "note": "Joint placement on the hero mesh for tools/blender/fit_rig.py. Mesh is first scaled to height_cm, feet on z=0, facing +X, centred on x/y. Heights are fractions of height_cm; a joint is placed at the centroid of the mesh vertices in a thin slab (slab_cm) around that height, on its side of the body (y>0 = left). Arm joints lie on the line shoulder -> fingertip (fingertip = farthest vertex sideways), at the given fractions, then re-centred inside the arm cross-section.",
+ "height_cm": 175,
+ "max_triangles": 30000,
+ "front_axis": "-Y",
+ "slab_cm": 1.5,
+ "trunk": {
+  "pelvis": 0.565,
+  "spine_01": 0.615,
+  "spine_02": 0.685,
+  "spine_03": 0.76,
+  "neck_01": 0.855,
+  "head": 0.9,
+  "head_tail": 1.0
+ },
+ "legs": {
+  "thigh": 0.535,
+  "calf": 0.29,
+  "foot": 0.05,
+  "ball_height": 0.012,
+  "ball_along_foot": 0.72,
+  "thigh_inset": 0.55
+ },
+ "arms": {
+  "clavicle": {"height": 0.825, "side": 0.012},
+  "shoulder": {"height": 0.815, "side_from_trunk_edge": -0.025},
+  "elbow": 0.40,
+  "wrist": 0.76,
+  "fingers": 0.88
+ },
+ "weights": {
+  "max_unweighted_ratio": 0.01,
+  "voxel_sizes_cm": [1.5, 2.5, 4.0]
+ }
+}
