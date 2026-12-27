@@ -2,8 +2,8 @@
  "name": "g0_video",
  "group": "g0",
  "kind": "comfy",
- "model": "Wan 2.2 I2V A14B fp8 (Apache-2.0)",
- "note": "L40S model file names k ov\u011b\u0159en\u00ed; start image = tools/gen/prep_start.py output (stance letterboxed to 832x480)",
+ "model": "Wan 2.2 I2V A14B fp8 + lightx2v 4-step LoRA (Apache-2.0)",
+ "note": "L40S ComfyUI 0.42; 4 steps (2 high + 2 low), cfg 1 with lightx2v LoRA; start image = tools/gen/prep_start.py output (832x480)",
  "params": {
   "seed": 2201,
   "takes": 2
@@ -95,7 +95,7 @@
    "class_type": "ModelSamplingSD3",
    "inputs": {
     "model": [
-     "1",
+     "16",
      0
     ],
     "shift": 8.0
@@ -105,7 +105,7 @@
    "class_type": "ModelSamplingSD3",
    "inputs": {
     "model": [
-     "2",
+     "17",
      0
     ],
     "shift": 8.0
@@ -132,12 +132,12 @@
     ],
     "add_noise": "enable",
     "noise_seed": "{seed}",
-    "steps": 20,
-    "cfg": 3.5,
+    "steps": 4,
+    "cfg": 1.0,
     "sampler_name": "euler",
     "scheduler": "simple",
     "start_at_step": 0,
-    "end_at_step": 10,
+    "end_at_step": 2,
     "return_with_leftover_noise": "enable"
    }
   },
@@ -162,11 +162,11 @@
     ],
     "add_noise": "disable",
     "noise_seed": "{seed}",
-    "steps": 20,
-    "cfg": 3.5,
+    "steps": 4,
+    "cfg": 1.0,
     "sampler_name": "euler",
     "scheduler": "simple",
-    "start_at_step": 10,
+    "start_at_step": 2,
     "end_at_step": 10000,
     "return_with_leftover_noise": "disable"
    }
@@ -204,6 +204,28 @@
     "filename_prefix": "karateka/{name}",
     "format": "auto",
     "codec": "auto"
+   }
+  },
+  "16": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+    "strength_model": 1.0
+   }
+  },
+  "17": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "model": [
+     "2",
+     0
+    ],
+    "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+    "strength_model": 1.0
    }
   }
  }
