@@ -11,7 +11,7 @@ import sys
 
 d = sys.argv[1] if len(sys.argv) > 1 else "generated/g0"
 keypose = len(glob.glob(os.path.join(d, "g0_keypose_*.png")))
-videos = sorted(glob.glob(os.path.join(d, "g0_video_t*.mp4")))
+videos = sorted(v for v in glob.glob(os.path.join(d, "g0_video_t*.mp4")) if "_render" not in v)
 timing = json.load(open(os.path.join(d, "timing.json"))) if os.path.exists(os.path.join(d, "timing.json")) else {}
 skel_t_path = os.path.join(d, "skeleton_timing.json")
 skel_t = json.load(open(skel_t_path)) if os.path.exists(skel_t_path) else {}

@@ -18,3 +18,5 @@ L40S_SSH=tcloud
 L40S_COMFY_URL=http://localhost:8188
 L40S_OUT=/cold/karateka
 L40S_SRV=/srv/karateka     # own install dir (GEM-X venv, checkpoints)
+L40S_GEMX_DIR=/cold/karateka/gemx   # GEM-X outputs (.pt, .npz, render/)
+L40S_COMFY_OUT=/path/to/comfy/output/karateka   # Wan videos as written by ComfyUI (input of g0_skeleton)

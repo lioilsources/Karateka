@@ -2,7 +2,7 @@
 print joint/frame counts and render a stick-figure contact sheet (pure numpy + zlib, no extra deps).
 
 blender -b -P tools/blender/import_motion.py -- <in.bvh|in.npz> --out <file.blend> --sheet <file.png>
-    [--axes x,z] [--cols 8] [--cells 16]
+    [--axes y,z] [--cols 8] [--cells 16]
 
 Writes <out>.json: {"joints": J, "frames": F, "fps": fps, "source": in}. Last stdout line:
   IMPORT OK joints=J frames=F fps=X
@@ -24,7 +24,7 @@ def args():
     ap.add_argument("src")
     ap.add_argument("--out", required=True)
     ap.add_argument("--sheet")
-    ap.add_argument("--axes", default="x,z", help="world axes for the sheet: horizontal,vertical; prefix - to flip")
+    ap.add_argument("--axes", default="y,z", help="world axes for the sheet: horizontal,vertical; prefix - to flip (y,z = side view of GEM-X npz)")
     ap.add_argument("--cols", type=int, default=8)
     ap.add_argument("--cells", type=int, default=16)
     return ap.parse_args(argv)

@@ -25,7 +25,7 @@ for job in "$@"; do
   else
     cmd=$($PY -c 'import json,sys;print(json.load(open(sys.argv[1]))["command"])' "$f")
     t0=$(date +%s)
-    if ssh "$L40S_SSH" "cd '$L40S_SRV' && OUT='$L40S_OUT/$group' SRV='$L40S_SRV' bash -lc $(printf %q "$cmd")" > "run/$job.log" 2>&1; then
+    if ssh "$L40S_SSH" "cd '$L40S_SRV' && OUT='$L40S_OUT/$group' SRV='$L40S_SRV' GEMX='${L40S_GEMX_DIR:-$L40S_OUT/gemx}' VIDEOS='${L40S_COMFY_OUT:-}' bash -lc $(printf %q "$cmd")" > "run/$job.log" 2>&1; then
       ok=$((ok+1)); echo "OK $job seconds=$(( $(date +%s) - t0 ))"
     else
       fail=$((fail+1)); echo "FAIL $job seconds=$(( $(date +%s) - t0 )) log=run/$job.log: $(tail -1 "run/$job.log")"

@@ -14,7 +14,7 @@ Každý model, rig a animace, které se podílí na hře. Ověřeno 25. 12. 2026
 | umT5-XXL (`umt5_xxl_fp8_e4m3fn_scaled`), Wan 2.1 VAE | enkodér a VAE Wan | Apache 2.0 | ano | OK |
 | GEM-X, kód (NVlabs/gem-x) | video → pohyb kostry | Apache 2.0; části `LicenseRef-OpenMDW-1.1` | ano | OK |
 | GEM-X, váhy (nvidia/GEM-X) | dtto | NVIDIA Open Model License | ano („commercial or non-commercial use“), deployment „Global“ | OK; text NVIDIA OML přečíst před vydáním (k ověření) |
-| SOMA / SOMA-X (model těla GEM-X) | geometrie a kostra výstupu | Apache 2.0 (SOMA-X), assety 0.3.3 se stahují zvlášť | podle karty ano | assety SOMA 0.3.3 k ověření: SOMA umí mapovat SMPL/SMPL-X (nekomerční) — používat jen nativní SOMA, ne SMPL |
+| SOMA-X 0.3.3 (model těla GEM-X: `py-soma-x` + assety `SOMA_neutral.npz`, `SOMA_template_rig.usda`, `SOMA_procedural_transforms.json`, `correctives_model.pt` z huggingface.co/nvidia/SOMA-X) | geometrie a kostra 77 kloubů | Apache 2.0 (kód i assety; karta: „ready for commercial use“, deployment Global; tvar z komerčně licencovaných skenů SizeUSA/TripleGangers) | ano | OK, ověřeno 27. 12. na L40S: jen nativní identita SOMA-shape (128 koef.), `smplx`/MANO/MHR nenainstalované ani stažené; SMPL je jen volitelný backend, nepoužívat |
 | EgoHand-v1 (ruce v GEM-X) | pózy rukou | vlastní podmínky na kartě modelu | k ověření | pro kop nepotřebujeme, nestahovat |
 | GEM-SMPL (NVlabs/GENMO) | alternativa se SMPL | kód podle třetí strany NVIDIA noncommercial, SMPL nekomerční | **ne** | nepoužívat |
 | FLUX.1-dev | jen interní srovnání | FLUX.1-dev Non-Commercial | **ne do hry** | nepoužívat pro assety |

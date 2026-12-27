@@ -2,6 +2,6 @@
  "name": "g0_skeleton",
  "group": "g0",
  "kind": "ssh",
- "note": "Runs on L40S in $SRV (own GEM-X install, see tools/gen/l40s/). Videos must already be in $OUT (copy from ComfyUI output). Writes $OUT/<video>.npz",
- "command": "set -e; . venv/bin/activate; for v in \"$OUT\"/g0_video_t*.mp4 \"$OUT\"/g0_keypose_00.png; do [ -e \"$v\" ] || continue; python gem-x/scripts/demo.py --input \"$v\" --output \"$OUT/gem_$(basename \"${v%.*}\")\" --device cuda >/dev/null && python karateka/gem_to_npz.py \"$OUT/gem_$(basename \"${v%.*}\")\" \"$OUT/$(basename \"${v%.*}\").npz\"; done; ls \"$OUT\"/*.npz"
+ "note": "Runs on L40S in $SRV = GEM-X install root (gem-x/, venv active in its login shell or via VENV). Videos from ComfyUI output in $VIDEOS. Writes $GEMX/<take>.pt, <take>_render/, <take>.npz (gem_to_npz.py on CPU). gem_to_npz.py is copied to $GEMX (scp tools/gen/l40s/gem_to_npz.py). G0 ran this by hand (27. 12.).",
+ "command": "set -e; cd gem-x; for v in \"$VIDEOS\"/g0_video_t*_00001_.mp4; do n=$(basename \"$v\" _00001_.mp4); gem-infer motion-video --task body --input \"$v\" --config weights/body_video_native77.yaml --camera-mode static --device cuda --postprocess --soma-assets assets/soma --output \"$GEMX/$n.pt\"; gem-render --task body --input \"$GEMX/$n.pt\" --soma-assets assets/soma --output-dir \"$GEMX/${n}_render\"; CUDA_VISIBLE_DEVICES= python \"$GEMX/gem_to_npz.py\" \"$GEMX/$n.pt\" \"$GEMX/$n.npz\"; done; ls \"$GEMX\"/*.npz"
 }
