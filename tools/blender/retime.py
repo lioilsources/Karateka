@@ -6,7 +6,7 @@ blender -b -P tools/blender/retime.py -- --move front_kick   (or plain python3)
 Reads generated/work/<move>/polish.npz (impact in its meta) and Data/moves/<move>.json. start/end: source.start/end if > 0,
 else start = last calm frame of the strike bone before impact, but at most `--max-speedup` x the game duration of startup
 before impact (path B videos move slowly; M2 auto start 18 vs. real chamber ~55), end = frame after impact closest to the start
-pose, at most `--max-speedup` x the recovery duration after impact.
+pose, at most `--max-speedup` x the recovery duration after impact; both at least `--min-speedup` (default 1x, no slow motion).
 Guard pose: generated/work/hero/guard.npz (created from this move's start frame if missing, `--set-guard` overwrites).
 Writes generated/work/<move>/final.npz and stores start/impact/end in the move json "source".
 Last line: RETIME OK frames=N start=S impact=I end=E guard=<path>
@@ -32,6 +32,8 @@ def parse():
     ap.add_argument("--blend", type=int, default=6, help="game frames at each end blended into the guard pose")
     ap.add_argument("--max-speedup", type=float, default=4.0,
                     help="auto range: source span start..impact (impact..end) at most this x the game startup (recovery) time")
+    ap.add_argument("--min-speedup", type=float, default=1.0,
+                    help="auto range: start..impact (impact..end) spans at least this x the game startup (recovery) time")
     return ap.parse_args(argv)
 
 
@@ -39,8 +41,9 @@ def pose_dist(P, a, b):
     return np.linalg.norm((P[a] - P[a, 1]) - (P[b] - P[b, 1]), axis=-1).mean()
 
 
-def auto_range(P, sk, bone, impact, fps=30.0, startup=0, recovery=0, max_speedup=4.0, hold=6):
-    """Source start/end around impact. Speeds within `hold` frames of impact are ignored (polish IK/hold spikes)."""
+def auto_range(P, sk, bone, impact, fps=30.0, startup=0, recovery=0, max_speedup=4.0, hold=6, min_speedup=1.0):
+    """Source start/end around impact. Speeds within `hold` frames of impact are ignored (polish IK/hold spikes).
+    start/end keep at least `min_speedup` x the game time from impact (no slow motion; M3 jab picked end = impact + 1)."""
     v = np.linalg.norm(np.diff(P[:, sk.idx[bone]], axis=0), axis=1)
     pre = v[:max(impact - hold, 1)]
     calm = np.median(v) * 0.5 + 1e-3
@@ -54,7 +57,12 @@ def auto_range(P, sk, bone, impact, fps=30.0, startup=0, recovery=0, max_speedup
     last = len(P) - 1
     if recovery and max_speedup > 0:
         last = min(last, impact + int(round(max_speedup * recovery / 60.0 * fps)))
-    after = range(impact + 1, last + 1)
+    if startup and min_speedup > 0:
+        start = max(0, min(start, impact - int(round(min_speedup * startup / 60.0 * fps))))
+    first = impact + 1
+    if recovery and min_speedup > 0:
+        first = min(last, impact + int(round(min_speedup * recovery / 60.0 * fps)))
+    after = range(first, last + 1)
     end = min(after, key=lambda f: pose_dist(P, f, start) + 0.002 * (f - impact)) if len(after) else last
     return start, end
 
@@ -81,7 +89,8 @@ def main():
     impact = int(m["meta"].get("impact") or mv["source"].get("impact"))
     start, end = mv["source"].get("start") or 0, mv["source"].get("end") or 0
     if not start or not end or not (start < impact < end):
-        start, end = auto_range(P, sk, mv["strike_bone"], impact, fps, mv["startup"], mv["recovery"], a.max_speedup)
+        start, end = auto_range(P, sk, mv["strike_bone"], impact, fps, mv["startup"], mv["recovery"], a.max_speedup,
+                                min_speedup=a.min_speedup)
     su, ac, rc = mv["startup"], mv["active"], mv["recovery"]
     x = np.concatenate([np.linspace(start, impact, su, endpoint=False), np.full(ac, float(impact)),
                         np.linspace(impact, end, rc + 1)[1:]])

@@ -25,10 +25,10 @@
   "advance_mm": [],
   "source": {
     "path": "B",
-    "take": 0,
-    "start": 0,
-    "impact": 0,
-    "end": 0
+    "take": 3,
+    "start": 43,
+    "impact": 73,
+    "end": 121
   },
   "polish": {
     "extend": true,

@@ -26,12 +26,13 @@
   "source": {
     "path": "B",
     "take": 0,
-    "start": 0,
-    "impact": 0,
-    "end": 0
+    "start": 53,
+    "impact": 63,
+    "end": 67
   },
   "polish": {
     "extend": true,
-    "smooth": 1.5
+    "smooth": 1.5,
+    "min_extension_deg": 150
   }
 }
