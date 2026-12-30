@@ -7,7 +7,10 @@ Reads generated/work/<move>/retarget.npz and Data/moves/<move>.json ("polish" an
   2. root: "fixed" keeps root at the origin (moves without step), "pelvis" follows the pelvis on the ground
   3. smooth: gaussian (sigma = polish.smooth source frames) on rotations and pelvis, faded out around impact
   4. extend: at impact pull strike_bone to the hitbox centre with a straight limb (>= polish.min_extension_deg,
-     default 170), blended over +-4 frames
+     default 170), blended over +-4 frames; with polish.fit_hitbox the target moves to the nearest point the
+     limb reaches at that extension that lies inside the hitbox shrunk by polish.fit_pad_mm (default 50), the
+     strike point drawn towards the body midline and the joint bent down to polish.fit_min_extension_deg if needed;
+     polish.aim_deg instead points the straight limb at a fixed elevation (deg, negative = down)
   5. ground: stance foot anchored (lowest stance-foot joint at its rest height while planted)
   6. clamp hinge joints (knees, elbows) into the limits of Data/rig/skeleton.json
 Impact frame: source.impact if set (> 0), else the frame of greatest limb extension in front of the pelvis.
@@ -98,6 +101,31 @@ def two_bone(G, P, T, sk, chain, target, min_ext):
     return G
 
 
+def fit_target(P, sk, chain, tgt, hb, min_ext, pad, floor_ext, mid_y):
+    """If the hitbox centre is closer than the limb reaches at min_ext, return (point, ext): a point on the reach
+    circle inside the hitbox shrunk by pad, nearest the centre. Tries the lateral offset from the strike point's
+    towards the body midline (mid_y), then less extension down to floor_ext; else (tgt, min_ext)."""
+    a, b, c = (sk.idx[n] for n in chain)
+    l1, l2 = np.linalg.norm(P[b] - P[a]), np.linalg.norm(P[c] - P[b])
+    s = P[a]
+    x0, x1, z0, z1 = (hb["x0"] + pad) / 10.0, (hb["x1"] - pad) / 10.0, (hb["z0"] + pad) / 10.0, (hb["z1"] - pad) / 10.0
+    t = np.radians(np.arange(-90, 90.5, 0.5))
+    for ext in np.arange(min_ext, floor_ext - 0.01, -2.5):
+        reach = np.sqrt(l1 ** 2 + l2 ** 2 + 2 * l1 * l2 * np.cos(np.radians(180 - ext)))
+        if np.linalg.norm(tgt - s) >= reach:
+            return tgt, min_ext
+        for y in np.linspace(tgt[1], mid_y, 5):
+            r = np.sqrt(max(reach ** 2 - (y - s[1]) ** 2, 0.0))
+            x, z = s[0] + r * np.cos(t), s[2] + r * np.sin(t)
+            rx = x - P[0, 0]
+            ok = (rx >= x0) & (rx <= x1) & (z >= z0) & (z <= z1)
+            if ok.any():
+                d = np.where(ok, (x - tgt[0]) ** 2 + (z - tgt[2]) ** 2, np.inf)
+                k = int(np.argmin(d))
+                return np.array([x[k], y, z[k]]), float(ext)
+    return tgt, min_ext
+
+
 def main():
     a = parse()
     mv_path = os.path.join(R.ROOT, "Data", "moves", f"{a.move}.json")
@@ -139,9 +167,18 @@ def main():
         G, P = R.fk(L, root, pelvis, sk)
         T = R.tails_of(G, P, sk)
         chain = LIMBS[bone]
+        fit = []
         for f in np.nonzero(w > 0)[0]:
             tgt = np.array([root[f, 0] + (hb["x0"] + hb["x1"]) / 20.0, P[f, sk.idx[bone], 1], (hb["z0"] + hb["z1"]) / 20.0])
-            Gn = two_bone(G[f], P[f], T[f], sk, chain, tgt, min_ext)
+            ext = min_ext
+            if "aim_deg" in pol:  # fixed elevation of the limb (deg, negative = down), not the hitbox centre
+                el = np.radians(float(pol["aim_deg"]))
+                tgt = P[f, sk.idx[chain[0]]] + np.array([np.cos(el), 0.0, np.sin(el)]) * 10.0
+            elif pol.get("fit_hitbox"):
+                tgt, ext = fit_target(P[f], sk, chain, tgt, hb, min_ext, float(pol.get("fit_pad_mm", 50)),
+                                      float(pol.get("fit_min_extension_deg", min_ext)), P[f, sk.idx["pelvis"], 1])
+                fit.append(ext)
+            Gn = two_bone(G[f], P[f], T[f], sk, chain, tgt, ext)
             Lf = R.local_rotations(Gn[None], sk)[0]
             for n in chain[:2]:  # only the two chain bones change locally; the rest follows
                 j = sk.idx[n]
@@ -149,6 +186,8 @@ def main():
         G, P = R.fk(L, root, pelvis, sk)
         rel = P[impact, sk.idx[bone]] - root[impact]
         reach = (round(float(rel[0]), 1), round(float(rel[2]), 1))
+        if fit:
+            print(f"FIT ext_deg={min(fit):g}..{max(fit):g}")
 
     # 5. stance foot on the ground
     G, P = R.fk(L, root, pelvis, sk)

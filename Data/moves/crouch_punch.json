@@ -32,6 +32,7 @@
   },
   "polish": {
     "extend": true,
-    "smooth": 1.5
+    "smooth": 1.5,
+    "aim_deg": -60
   }
 }

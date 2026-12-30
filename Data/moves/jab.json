@@ -33,6 +33,9 @@
   "polish": {
     "extend": true,
     "smooth": 1.5,
-    "min_extension_deg": 150
+    "min_extension_deg": 150,
+    "fit_hitbox": true,
+    "fit_min_extension_deg": 130,
+    "fit_pad_mm": 30
   }
 }

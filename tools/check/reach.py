@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Does strike_bone lie inside the move's hitbox (grown by 50 mm) in every active frame?
+"""Does strike_bone lie inside the move's hitbox in every active frame?
 
-reach.py --move front_kick [--src <final.npz>] [--margin 50]
-Positions are relative to the root in fighter coordinates (x forward, z up, mm), matching Data/moves hitbox.
+reach.py --move front_kick [--src <final.npz>] [--margin 0]
+Positions are relative to the root in fighter coordinates (x forward, z up, mm), matching Data/moves hitbox and the
+in-game FIGHTER_REACH log (same bone head, no margin; the game logs hand_r for punches, foot_r for kicks).
 Line: REACH OK|BAD <move> frames=<a..b> x=<min..max> z=<min..max> hitbox=<x0..x1,z0..z1>; exit 1 if BAD.
 """
 import argparse
@@ -20,7 +21,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--move", required=True)
     ap.add_argument("--src")
-    ap.add_argument("--margin", type=float, default=50)
+    ap.add_argument("--margin", type=float, default=0)
     a = ap.parse_args()
     mv = json.load(open(os.path.join(R.ROOT, "Data", "moves", f"{a.move}.json")))
     src = a.src or os.path.join(R.ROOT, "generated", "work", a.move, "final.npz")
