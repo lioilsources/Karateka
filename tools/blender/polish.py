@@ -10,7 +10,9 @@ Reads generated/work/<move>/retarget.npz and Data/moves/<move>.json ("polish" an
      default 170), blended over +-4 frames; with polish.fit_hitbox the target moves to the nearest point the
      limb reaches at that extension that lies inside the hitbox shrunk by polish.fit_pad_mm (default 50), the
      strike point drawn towards the body midline and the joint bent down to polish.fit_min_extension_deg if needed;
-     polish.aim_deg instead points the straight limb at a fixed elevation (deg, negative = down)
+     polish.aim_deg instead points the straight limb at a fixed elevation (deg, negative = down); polish.aim_lead
+     source frames before impact (and polish.aim_tail after the hold, default aim_lead) the limb moves along that
+     line with the source extension
   5. ground: stance foot anchored (lowest stance-foot joint at its rest height while planted)
   6. clamp hinge joints (knees, elbows) into the limits of Data/rig/skeleton.json
 Impact frame: source.impact if set (> 0), else the frame of greatest limb extension in front of the pelvis.
@@ -163,7 +165,10 @@ def main():
     if pol.get("extend", True) and bone in LIMBS:
         hb = mv["hitbox"]
         min_ext = float(pol.get("min_extension_deg", 170))
-        w = window(F, impact, hold, 4)
+        aim = "aim_deg" in pol
+        lead = int(pol.get("aim_lead", 0)) if aim else 0  # source frames before impact already on the aim line
+        tail = int(pol.get("aim_tail", lead)) if aim else 0  # and after the hold, on the way back
+        w = window(F, impact - lead, hold + lead + tail, 4)
         G, P = R.fk(L, root, pelvis, sk)
         T = R.tails_of(G, P, sk)
         chain = LIMBS[bone]
@@ -171,9 +176,14 @@ def main():
         for f in np.nonzero(w > 0)[0]:
             tgt = np.array([root[f, 0] + (hb["x0"] + hb["x1"]) / 20.0, P[f, sk.idx[bone], 1], (hb["z0"] + hb["z1"]) / 20.0])
             ext = min_ext
-            if "aim_deg" in pol:  # fixed elevation of the limb (deg, negative = down), not the hitbox centre
+            if aim:  # fixed elevation of the limb (deg, negative = down), not the hitbox centre
                 el = np.radians(float(pol["aim_deg"]))
-                tgt = P[f, sk.idx[chain[0]]] + np.array([np.cos(el), 0.0, np.sin(el)]) * 10.0
+                u = np.array([np.cos(el), 0.0, np.sin(el)])
+                sh = P[f, sk.idx[chain[0]]]
+                tgt = sh + u * 10.0
+                if f < impact or f >= impact + hold:  # wind-up / return: source extension, along the final line
+                    tgt = sh + u * np.linalg.norm(P[f, sk.idx[bone]] - sh)
+                    ext = 0.0
             elif pol.get("fit_hitbox"):
                 tgt, ext = fit_target(P[f], sk, chain, tgt, hb, min_ext, float(pol.get("fit_pad_mm", 50)),
                                       float(pol.get("fit_min_extension_deg", min_ext)), P[f, sk.idx["pelvis"], 1])
