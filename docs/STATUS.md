@@ -47,3 +47,6 @@
   - `reach.py` měří totéž co `FIGHTER_REACH` ve hře (hlava kosti `hand_r`/`foot_r` vůči kořeni), výchozí `--margin` teď 0 místo 50 mm (proto dřív jab prošel). Všech 8 úderů s okrajem 0: OK.
   - Ověřeno: `move_check.sh` jab i crouch_punch `PARTIAL joints=0 reach=ok boundary=ok sheet=pending`, `make -C tools/sim test` OK, `MoveTable.gen.h` beze změny. **`SILHOUETTES FAIL worst=jab/knife_hand 0,52`** (dřív 0,45: jab teď míří výš jako knife_hand; crouch_punch klesl na ≤ 0,39).
   - side_kick krátký o ~30 cm na pohled: hitbox x 350..1250 je delší než noha (chodidlo 84 cm), zásah dává hitbox; podle dat očekávané, beze změny.
+- **M3 reimport `jab` a `crouch_punch` (30. 12., MacBook, FBX z 6c2a201):** `IMPORT OK clips=5`, `botmatch 100` == karateka_sim. Ve hře: jab x 67,1–69,1 / z 149,4–154,2 cm (v hitboxu), crouch_punch 55,0/48,1 cm ve snímcích sf 8–10 (v hitboxu). Snímek klipu `n` = `sf n+1` ve hře.
+  - crouch_punch: paže je v sf 5–7 natažená vodorovně a mezi sf 7 a 8 během jediného snímku sklopí dolů; na pohled jde úder nejdřív na břicho a pak na nohu.
+  - side_kick: hra měří 78,3 cm, `reach.py` na M2 84,1 cm. U `front_kick` obě měření sedí (48,3), metoda je tedy stejná; ověřit, že FBX vznikl z aktuálního `final.npz`.
