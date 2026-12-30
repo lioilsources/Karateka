@@ -235,8 +235,9 @@ void AFighterActor::LogCheck(const ksim::Fighter& F, const TCHAR* Tag)
 	else
 	{
 		const ksim::MoveDef& Mv = ksim::kMoves[F.move_id];
-		const FVector Strike = Rel(TEXT("foot_r"));
-		UE_LOG(LogKarateka, Display, TEXT("FIGHTER_REACH move=%hs sf=%d foot_r_x=%.1f foot_r_z=%.1f hitbox_x=%d..%d hitbox_z=%d..%d (cm)"),
-			Mv.id, F.state_frame, Strike.X, Strike.Z, Mv.hb_x0 / 10, Mv.hb_x1 / 10, Mv.hb_z0 / 10, Mv.hb_z1 / 10);
+		const TCHAR* Bone = Mv.button == ksim::EButton::Punch ? TEXT("hand_r") : TEXT("foot_r");
+		const FVector Strike = Rel(Bone);
+		UE_LOG(LogKarateka, Display, TEXT("FIGHTER_REACH move=%hs sf=%d %s_x=%.1f %s_z=%.1f hitbox_x=%d..%d hitbox_z=%d..%d (cm)"),
+			Mv.id, F.state_frame, Bone, Strike.X, Bone, Strike.Z, Mv.hb_x0 / 10, Mv.hb_x1 / 10, Mv.hb_z0 / 10, Mv.hb_z1 / 10);
 	}
 }

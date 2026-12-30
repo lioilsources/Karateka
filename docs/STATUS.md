@@ -36,3 +36,7 @@
 - Lunge_punch: žádný pokus nemá výpad (pánev se posune o < 7 cm), klip je na místě a `advance_mm` (11 × 36 mm) zůstalo z návrhu, nohy tedy kloužou.
 - Reakce: retarget všech pokusů, výběr podle kloubů a archu `generated/review/m3/reaction_takes.png`: block_high t0, block_low t0, hit_high t0, hit_mid t1, hit_low t0, knockdown t0, ko t1 (ko má 9 porušení kloubů, ostatní 0). Vady: block_high vypadá jako úder (ruka vpřed), hit_low zvedá nohu jako kop. `polish/retime/export` pro reakce nejde: chybí data klipu (délka, snímky) v `Data/`.
 - Arch ke schválení: `generated/review/m3/animations.png` (`tools/check/anim_sheet.py`; silueta sítě + 9 snímků, červeně první aktivní snímek).
+- **M3 import 4 úderů v UE (30. 12., MacBook):** `jab`, `crouch_punch`, `side_kick`, `roundhouse_kick` importované (`IMPORT OK clips=5`), nové `Data/scripts/<move>_demo.json`, archy a smyčky v `generated/review/<move>/`. `FIGHTER_REACH` měří u úderů rukou `hand_r` (dřív vždy `foot_r`). `botmatch 100`: game == karateka_sim.
+  - Dosah v 1. aktivním snímku (x/z cm, hitbox): side_kick 78,3/95,9 ok; roundhouse_kick 65,4/136,3 ok; crouch_punch 37,4/41,7 ok; **jab 74,2/136,5, x je o 4,2 cm za hitboxem 20..70**.
+  - **crouch_punch vypadá špatně:** v aktivních snímcích 8–10 je paže stažená k zemi, natažená je ve snímcích 7 a 18 (špatný `impact` ve zdroji). side_kick končí na pohled před soupeřem (vzdálenost 1360 mm). KO/pád je zatím červený kvádr, reakce chybí.
+  - `Content/Karateka/Animations/Hero/{Jab,CrouchPunch,SideKick,RoundhouseKick}/` se commitne po schválení uživatelem.
