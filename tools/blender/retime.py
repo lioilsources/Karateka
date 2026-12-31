@@ -8,6 +8,7 @@ else start = last calm frame of the strike bone before impact, but at most `--ma
 before impact (path B videos move slowly; M2 auto start 18 vs. real chamber ~55), end = frame after impact closest to the start
 pose, at most `--max-speedup` x the recovery duration after impact; both at least `--min-speedup` (default 1x, no slow motion).
 Guard pose: generated/work/hero/guard.npz (created from this move's start frame if missing, `--set-guard` overwrites).
+polish.active_sweep (optional, source frames): the active frames keep moving from impact to impact+sweep (a cut).
 polish.anchor (optional, a foot bone): that foot keeps its x up to the first active frame, the root travels (lunge).
 polish.chamber (optional): wind-up to the hip and straight shot into the first active frame, see chamber().
 Writes generated/work/<move>/final.npz and stores start/impact/end in the move json "source".
@@ -180,8 +181,10 @@ def main():
         start, end = auto_range(P, sk, mv["strike_bone"], impact, fps, mv["startup"], mv["recovery"], a.max_speedup,
                                 min_speedup=a.min_speedup)
     su, ac, rc = mv["startup"], mv["active"], mv["recovery"]
-    x = np.concatenate([np.linspace(start, impact, su, endpoint=False), np.full(ac, float(impact)),
-                        np.linspace(impact, end, rc + 1)[1:]])
+    sweep = float(mv.get("polish", {}).get("active_sweep", 0))  # source frames the active frames move on (no hold)
+    x = np.concatenate([np.linspace(start, impact, su, endpoint=False),
+                        np.linspace(impact, impact + sweep, ac) if sweep else np.full(ac, float(impact)),
+                        np.linspace(impact + sweep, end, rc + 1)[1:]])
     Lo, ro, po = sample(L, root, pelvis, x)
     # guard pose
     if a.set_guard or not os.path.exists(GUARD):

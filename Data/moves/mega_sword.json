@@ -19,7 +19,7 @@
     "x0": 250,
     "x1": 850,
     "z0": 900,
-    "z1": 1800
+    "z1": 1600
   },
   "strike_bone": "hand_r",
   "advance_mm": [],
@@ -27,13 +27,14 @@
     "path": "B",
     "group": "m3b",
     "take": 2,
-    "start": 74,
-    "impact": 84,
+    "start": 38,
+    "impact": 91,
     "end": 131
   },
   "polish": {
     "extend": false,
-    "smooth": 1.5
+    "smooth": 1.5,
+    "active_sweep": 9
   },
   "note": "Replaces knife_hand (silhouette too close to jab). Big one-handed diagonal cutting arc; the blade light is a UE effect, the hitbox follows the arc. Clip from tools/gen/jobs/m3b_mega_sword_*."
 }
