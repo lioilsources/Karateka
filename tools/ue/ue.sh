@@ -28,8 +28,11 @@ ENGINE_PATTERN="UnrealBuildTool|AutomationTool|UnrealEditor|ShaderCompileWorker"
 
 # The engine tree is shared with other projects: one engine process at a time, never kill foreign ones.
 wait_engine() {
-  local said=0
-  while pgrep -f "$ENGINE_PATTERN" >/dev/null; do
+  local said=0 rc
+  while :; do
+    # C locale: pgrep fails (exit 3) on a foreign process with invalid UTF-8 in its arguments. Only exit 1 means "none".
+    rc=0; LC_ALL=C pgrep -f "$ENGINE_PATTERN" >/dev/null || rc=$?
+    [[ $rc != 1 ]] || break
     [[ $said == 1 ]] || { echo "ue.sh: waiting for another engine process to finish"; said=1; }
     sleep 5   # short poll: other projects take the engine in longer gaps
   done

@@ -14,7 +14,7 @@ Jediný vstupní dokument. Zadání je pro každou session stejné:
 | Fáze 3: M0 | Opus | MacBook | ano (27. 12.) |
 | Fáze 3: M1 | Opus | MacBook | ano (27. 12.) |
 | Fáze 3: M2, **schvaluje uživatel** | Opus | MacBook + SSH | ano (27. 12., uživatel schválil arch a smyčku kopu; `Content/Karateka/{Characters,Animations}/Hero/` v gitu, ad18d29) |
-| Fáze 3: M3 | Opus | MacBook + SSH | čeká: schválení archu `generated/review/m3/animations.png` (siluety FAIL 0,45, rozhodne uživatel), pak UE import na MacBooku |
+| Fáze 3: M3 | Opus | MacBook + SSH | rozpracováno (31. 12.): schválené a v gitu `front_kick`, `jab`, `side_kick`, `roundhouse_kick`, `crouch_punch`; zbývá `lunge_punch`, `low_sweep`, `knife_hand` (předělává Director na M2), reakce z mocapu, siluety, oblečení v podřepu |
 | Fáze 3: M4 | Opus | MacBook | ne |
 | Fáze 3: M5 | Opus | MacBook + SSH | ne |
 
