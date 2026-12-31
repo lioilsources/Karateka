@@ -8,6 +8,7 @@ else start = last calm frame of the strike bone before impact, but at most `--ma
 before impact (path B videos move slowly; M2 auto start 18 vs. real chamber ~55), end = frame after impact closest to the start
 pose, at most `--max-speedup` x the recovery duration after impact; both at least `--min-speedup` (default 1x, no slow motion).
 Guard pose: generated/work/hero/guard.npz (created from this move's start frame if missing, `--set-guard` overwrites).
+polish.anchor (optional, a foot bone): that foot keeps its x up to the first active frame, the root travels (lunge).
 polish.chamber (optional): wind-up to the hip and straight shot into the first active frame, see chamber().
 Writes generated/work/<move>/final.npz and stores start/impact/end in the move json "source".
 Last line: RETIME OK frames=N start=S impact=I end=E guard=<path>
@@ -197,6 +198,17 @@ def main():
             q[f] = R.slerp(q[f], np.broadcast_to(qg, q[f].shape), w)
             po[f] = po[f] * (1 - w) + g["pelvis"][0] * w
     Lo = R.quat_to_mat(q)
+    anc = mv.get("polish", {}).get("anchor")
+    if anc:  # the rear foot stays planted during startup: the body travels instead (videos keep the fighter centred)
+        _, Pa = R.fk(Lo, ro, po, sk)
+        j = sk.idx[anc]
+        shift = np.zeros(n)
+        for f in range(1, min(su + 1, n)):
+            shift[f] = shift[f - 1] - (Pa[f, j, 0] - Pa[f - 1, j, 0])
+        shift[su + 1:] = shift[min(su, n - 1)]
+        ro = ro.copy(); po = po.copy()
+        ro[:, 0] += shift
+        po[:, 0] += shift
     if mv.get("polish", {}).get("chamber"):
         Lo = chamber(Lo, ro, po, sk, mv, mv["polish"]["chamber"], g["L"][0])
     meta = dict(m["meta"], stage="final", start=int(start), impact=int(impact), end=int(end), fps_src=fps,

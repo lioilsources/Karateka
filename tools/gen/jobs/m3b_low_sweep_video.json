@@ -3,9 +3,9 @@
  "group": "m3b_low_sweep",
  "kind": "comfy",
  "model": "Wan 2.2 I2V A14B fp8 + lightx2v 4-step LoRA (Apache-2.0)",
- "note": "M3b retake, 6 takes, path B. Wan 2.2 ~43 s/take once loaded. Start image = G0 stance start frame (faces right). Outputs in generated/m3b_low_sweep/ and $L40S_COMFY_OUT for m3b_low_sweep_skeleton.",
+ "note": "M3b retake, 6 takes, path B. Wan 2.2 ~43 s/take once loaded. Start image = G0 stance start frame (faces right). Outputs in generated/m3b_low_sweep/ and $L40S_COMFY_OUT for m3b_low_sweep_skeleton. Retake 2: no hand on floor, half squat (GEM-X rejected all deep-squat takes).",
  "params": {
-  "seed": 6370,
+  "seed": 6470,
   "takes": 6
  },
  "upload": {
@@ -53,7 +53,7 @@
      "3",
      0
     ],
-    "text": "The martial artist performs one fast karate leg sweep: he drops very low into a deep squat, puts his left hand on the floor for support, and swings the extended right leg in a fast, wide, low circular arc just above the floor in front of him, the foot skimming a few centimetres above the ground, the body stays low the whole time; then he rises back into the fighting stance. Full body stays in frame, strict side view, static locked-off camera, plain light gray background, real-time speed."
+    "text": "The martial artist performs one fast karate foot sweep: he bends his left knee into a low half squat, keeps his torso upright and both hands up in guard, and swings the straight right leg forward in a fast low arc close to the floor, the sole of the foot sweeping at ankle height through the space in front of him; then he steps back into the fighting stance. Hands never touch the floor. Full body stays in frame, strict side view, static locked-off camera, plain light gray background, real-time speed."
    }
   },
   "7": {
@@ -63,7 +63,7 @@
      "3",
      0
     ],
-    "text": "static, frozen, blurry, motion blur smear, extra limbs, extra legs, deformed, camera movement, zoom, cut, text, watermark, multiple people, kick at waist height, high kick, standing upright, jumping"
+    "text": "static, frozen, blurry, motion blur smear, extra limbs, extra legs, deformed, camera movement, zoom, cut, text, watermark, multiple people, kick at waist height, high kick, standing upright, jumping, hands on the floor, sitting, kneeling, lying on the ground"
    }
   },
   "8": {

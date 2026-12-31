@@ -4,13 +4,13 @@
 
 namespace ksim {
 
-inline constexpr int16_t kAdvance_lunge_punch[] = {36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 40};
+inline constexpr int16_t kAdvance_lunge_punch[] = {0, 36, 106, 146, 126, 71, 17, 0, 1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 inline constexpr int kMoveCount = 8;
 
 inline constexpr MoveDef kMoves[kMoveCount] = {
     {"jab", EButton::Punch, EDir::Neutral, ELevel::High, 5, 3, 9, 6, 14, 8, false, 100, 950, 500, 200, 700, 1300, 1700, nullptr, 0},
-    {"lunge_punch", EButton::Punch, EDir::Forward, ELevel::Mid, 11, 3, 18, 12, 20, 12, false, 150, 1400, 500, 250, 750, 800, 1300, kAdvance_lunge_punch, 11},
+    {"lunge_punch", EButton::Punch, EDir::Forward, ELevel::Mid, 11, 3, 18, 12, 20, 12, false, 150, 1452, 500, 200, 700, 700, 1300, kAdvance_lunge_punch, 32},
     {"mega_sword", EButton::Punch, EDir::Back, ELevel::Mid, 14, 4, 20, 14, 22, 12, false, 150, 1100, 500, 250, 850, 900, 1800, nullptr, 0},
     {"crouch_punch", EButton::Punch, EDir::Down, ELevel::Low, 7, 3, 12, 5, 14, 8, false, 100, 900, 500, 200, 650, 0, 500, nullptr, 0},
     {"front_kick", EButton::Kick, EDir::Neutral, ELevel::Mid, 10, 4, 18, 11, 20, 12, false, 150, 1250, 600, 300, 1000, 800, 1300, nullptr, 0},

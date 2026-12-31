@@ -12,7 +12,7 @@ rsync -a --stats "$L40S_SSH:$L40S_OUT/$group/" "generated/$group/" | grep -E 'Nu
 L40S_GEMX_DIR=${L40S_GEMX_DIR:-$L40S_OUT/gemx}
 if ssh "$L40S_SSH" "ls $L40S_GEMX_DIR/${group}_*.npz" >/dev/null 2>&1; then
   rsync -a "$L40S_SSH:$L40S_GEMX_DIR/${group}_*.npz" "generated/$group/"
-  for r in $(ssh "$L40S_SSH" "cd $L40S_GEMX_DIR && ls -d ${group}_*_render"); do
+  for r in $(ssh "$L40S_SSH" "cd $L40S_GEMX_DIR && ls -d ${group}_*_render 2>/dev/null"); do  # gem-render is optional
     for v in overlay world; do rsync -a "$L40S_SSH:$L40S_GEMX_DIR/$r/$v.mp4" "generated/$group/${r}_$v.mp4"; done
     rsync -a "$L40S_SSH:$L40S_GEMX_DIR/$r/render.json" "generated/$group/${r}.render.json"
   done
