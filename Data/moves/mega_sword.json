@@ -1,0 +1,39 @@
+{
+  "id": "mega_sword",
+  "input": {
+    "button": "punch",
+    "dir": "back"
+  },
+  "level": "mid",
+  "startup": 14,
+  "active": 4,
+  "recovery": 20,
+  "damage": 14,
+  "hitstun": 22,
+  "blockstun": 12,
+  "knockdown": false,
+  "pushback_mm": 150,
+  "range_mm": 1100,
+  "min_range_mm": 500,
+  "hitbox": {
+    "x0": 250,
+    "x1": 850,
+    "z0": 900,
+    "z1": 1800
+  },
+  "strike_bone": "hand_r",
+  "advance_mm": [],
+  "source": {
+    "path": "B",
+    "group": "m3b",
+    "take": 0,
+    "start": 0,
+    "impact": 0,
+    "end": 0
+  },
+  "polish": {
+    "extend": true,
+    "smooth": 1.5
+  },
+  "note": "Replaces knife_hand (silhouette too close to jab). Big one-handed diagonal cutting arc; the blade light is a UE effect, the hitbox follows the arc. Clip from tools/gen/jobs/m3b_mega_sword_*."
+}

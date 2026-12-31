@@ -11,7 +11,7 @@ inline constexpr int kMoveCount = 8;
 inline constexpr MoveDef kMoves[kMoveCount] = {
     {"jab", EButton::Punch, EDir::Neutral, ELevel::High, 5, 3, 9, 6, 14, 8, false, 100, 950, 500, 200, 700, 1300, 1700, nullptr, 0},
     {"lunge_punch", EButton::Punch, EDir::Forward, ELevel::Mid, 11, 3, 18, 12, 20, 12, false, 150, 1400, 500, 250, 750, 800, 1300, kAdvance_lunge_punch, 11},
-    {"knife_hand", EButton::Punch, EDir::Back, ELevel::High, 14, 4, 20, 14, 22, 12, false, 150, 1000, 500, 250, 750, 1300, 1700, nullptr, 0},
+    {"mega_sword", EButton::Punch, EDir::Back, ELevel::Mid, 14, 4, 20, 14, 22, 12, false, 150, 1100, 500, 250, 850, 900, 1800, nullptr, 0},
     {"crouch_punch", EButton::Punch, EDir::Down, ELevel::Low, 7, 3, 12, 5, 14, 8, false, 100, 900, 500, 200, 650, 0, 500, nullptr, 0},
     {"front_kick", EButton::Kick, EDir::Neutral, ELevel::Mid, 10, 4, 18, 11, 20, 12, false, 150, 1250, 600, 300, 1000, 800, 1300, nullptr, 0},
     {"side_kick", EButton::Kick, EDir::Forward, ELevel::Mid, 15, 4, 24, 15, 22, 14, false, 600, 1225, 600, 350, 975, 800, 1300, nullptr, 0},

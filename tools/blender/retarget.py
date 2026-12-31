@@ -3,7 +3,7 @@
 blender -b -P tools/blender/retarget.py -- --move front_kick [--take N] [--src <npz>] [--forward strike:foot_r]
 python3 tools/blender/retarget.py --move front_kick --src generated/g0/g0_video_t0.npz     # numpy only, no .blend
 
-Source default: generated/{m2,m3}_<move>/<m2|m3>_<move>_video_t<take>.npz. Without Data/moves/<move>.json (reactions) the
+Source default: generated/{m2,m3}_<move>/<m2|m3>_<move>_video_t<take>.npz (source.group, e.g. "m3b", picks the batch). Without Data/moves/<move>.json (reactions) the
 forward axis is the hips. Rig: the fitted hero rig (generated/work/hero/hero_fit.json)
 if present, else Data/rig/skeleton.json. Writes generated/work/<move>/retarget.npz (hero motion, source fps) and, under
 Blender, retarget.blend with the keyed SK_Hero armature. Last line: RETARGET OK frames=F fps=X rig=fitted|skeleton src=...
@@ -43,7 +43,8 @@ def main():
     move = json.load(open(mv_path)) if os.path.exists(mv_path) else {"source": {}, "polish": {"forward": "hips"}}
     take = a.take if a.take is not None else move["source"].get("take", 0)
     src = a.src or next((p for p in (os.path.join(R.ROOT, "generated", f"{g}_{a.move}", f"{g}_{a.move}_video_t{take}.npz")
-                                     for g in ("m2", "m3")) if os.path.exists(p)),
+                                     for g in ([move["source"]["group"]] if move["source"].get("group") else ["m2", "m3"]))
+                 if os.path.exists(p)),
                         os.path.join(R.ROOT, "generated", f"m2_{a.move}", f"m2_{a.move}_video_t{take}.npz"))
     if not os.path.exists(src):
         print(f"RETARGET FAIL missing {src}")
