@@ -13,11 +13,11 @@
   "blockstun": 14,
   "knockdown": false,
   "pushback_mm": 600,
-  "range_mm": 1500,
+  "range_mm": 1225,
   "min_range_mm": 600,
   "hitbox": {
     "x0": 350,
-    "x1": 1250,
+    "x1": 975,
     "z0": 800,
     "z1": 1300
   },
