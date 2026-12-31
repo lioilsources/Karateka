@@ -7,6 +7,7 @@
 
 class ACameraActor;
 class AFighterActor;
+class AHitEffect;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimEvent, const ksim::Event&);
 
@@ -34,6 +35,7 @@ public:
 private:
 	void StartMatch(uint32 MatchSeed);
 	void StepOnce();
+	void ShowEffects();
 	ksim::Input ReadPlayer() const;
 	void UpdateView(float DeltaSeconds, bool bSnap);
 	void TickBotMatch();
@@ -49,6 +51,8 @@ private:
 	int32 SimSteps = 0;
 	double Accum = 0.0;
 	int32 MatchEndTicks = 0;
+	int64 StepCount = 0;                 // sim steps since start, hitstop included (clock of the hit effects)
+	TArray<ksim::Event> PendingHits;     // Hit / Blocked of this tick, shown once the fighters have their pose
 
 	// Bot match (-Matches=N): totals over all matches, same fields as karateka_sim --json.
 	int32 Matches = 0;
@@ -62,5 +66,6 @@ private:
 	TArray<uint32> Hashes;
 
 	UPROPERTY() TObjectPtr<AFighterActor> Fighters[2];
+	UPROPERTY() TObjectPtr<AHitEffect> Effects[2];   // per attacker
 	UPROPERTY() TObjectPtr<ACameraActor> Camera;
 };

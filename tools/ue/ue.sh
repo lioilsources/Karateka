@@ -2,8 +2,10 @@
 # Unreal wrapper. Runs on the UE host itself (UE_HOST=local, the MacBook); paths come from tools/local.conf.
 #   ue.sh build                       compile KaratekaEditor, create L_Arena if missing
 #   ue.sh map                         (re)create Content/Karateka/Arenas/L_Arena.umap
+#   ue.sh fx                          (re)create Content/Karateka/Effects/M_HitEffect (make_fx.py)
 #   ue.sh shot <name> [--frame N]     run the game offscreen, save Saved/Shots/<name>_<N>.png (default N=60)
-#   ue.sh run [--script f.json] [--bots a,b] [--shots f1,f2]   run the game offscreen with test switches
+#   ue.sh run [--script f.json] [--bots a,b] [--shots f1,f2] [--sim]   run the game offscreen with test
+#                                     switches (--sim: one sim frame per shot tick, exact frames)
 #   ue.sh import                      import generated/work FBX (SK_Hero, AS_Hero_*) into Content/Karateka (import_assets.py)
 #   ue.sh review <move>               demo script Data/scripts/<move>_demo.json, one shot per sim frame of the move
 #                                     (Saved/Shots/<move>_<frame>.png), then tools/check/move_review.py -> sheet + loop.gif
@@ -64,6 +66,12 @@ run_game() {
     -windowed -ResX=1280 -ResY=720 -nosound -stdout -unattended -ExitTimeout=1800 -NoProgressTimeout=900 "$@"
 }
 
+make_fx() {
+  run_logged fx "$EDITOR-Cmd" "$PROJECT" -run=pythonscript -script="$ROOT/tools/ue/make_fx.py" \
+    -unattended -AllowCommandletRendering -nosplash -stdout -FullStdOutLogOutput || true
+  grep -q "MAKE_FX OK" "$RUN/ue-fx.log" || { echo "ue.sh fx: no MAKE_FX OK" >&2; return 1; }
+}
+
 cmd="${1:-}"; shift || true
 case "$cmd" in
   build)
@@ -73,6 +81,7 @@ case "$cmd" in
     [[ -f "$ROOT/Content/Karateka/Arenas/L_Arena.umap" ]] || make_map
     ;;
   map) make_map ;;
+  fx) make_fx ;;
   import)
     run_logged import "$EDITOR-Cmd" "$PROJECT" -run=pythonscript -script="$ROOT/tools/ue/import_assets.py" \
       -unattended -nullrhi -nosplash -stdout -FullStdOutLogOutput || true
@@ -86,7 +95,8 @@ case "$cmd" in
     rm -f "$ROOT"/Saved/Shots/"$move"_*.png
     run_game "review-$move" -Script="$ROOT/Data/scripts/${move}_demo.json" -Shot="$move" -ShotSim -ShotFrames="$frames" -RefCube
     grep -q "SHOT DONE" "$RUN/ue-review-$move.log" || { echo "ue.sh review: no SHOT DONE" >&2; exit 1; }
-    grep -h "FIGHTER_CHECK\|FIGHTER_REACH" "$RUN/ue-review-$move.log" | sed 's/^.*FIGHTER_/FIGHTER_/' | head -12
+    # sort -u after the timestamps are cut; sed -n prints 12 lines but reads all, head would break the pipe (exit 141)
+    grep -h "FIGHTER_CHECK\|FIGHTER_REACH\|HITFX" "$RUN/ue-review-$move.log" | sed 's/^.*\(FIGHTER_\|HITFX\)/\1/' | sort -u | sed -n '1,12p'
     python3 "$ROOT/tools/check/move_review.py" "$move" --log "$RUN/ue-review-$move.log"
     ;;
   shot)
@@ -103,6 +113,7 @@ case "$cmd" in
       case "$1" in
         --script) extra+=(-Script="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"); shift 2 ;;
         --bots) extra+=(-Bots="$2"); shift 2 ;;
+        --sim) extra+=(-ShotSim); shift ;;
         --shots) extra+=(-Shot=run -ShotFrames="$2"); shift 2 ;;
         *) echo "ue.sh run: unknown $1" >&2; exit 2 ;;
       esac
@@ -135,5 +146,5 @@ case "$cmd" in
     while kill -0 "$pid" 2>/dev/null; do sleep 30; done
     tail -30 "$RUN/bg-$sub.log"
     ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
 esac

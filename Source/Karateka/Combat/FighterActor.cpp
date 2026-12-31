@@ -22,6 +22,11 @@ const FLinearColor LimbBlock(0.9f, 0.9f, 0.9f);
 const TCHAR* HeroMesh = TEXT("/Game/Karateka/Characters/Hero/SK_Hero.SK_Hero");
 constexpr double SimFps = 60.0;
 
+const TCHAR* StrikeBone(const ksim::MoveDef& Mv)
+{
+	return Mv.button == ksim::EButton::Punch ? TEXT("hand_r") : TEXT("foot_r");
+}
+
 // "front_kick" -> "FrontKick"
 FString Camel(const char* Id)
 {
@@ -94,6 +99,17 @@ void AFighterActor::OnSimEvent(const ksim::Event& E, int32 Side)
 	{
 		FlashTicks = 8;
 	}
+}
+
+double AFighterActor::StrikeZ(uint8 MoveId) const
+{
+	const ksim::MoveDef& Mv = ksim::kMoves[MoveId];
+	const double Z0 = Mv.hb_z0 * MmToCm, Z1 = Mv.hb_z1 * MmToCm;
+	if (!Mesh->GetSkeletalMeshAsset() || !Clips.IsValidIndex(MoveId) || !Clips[MoveId])
+	{
+		return 0.5 * (Z0 + Z1);
+	}
+	return FMath::Clamp(Mesh->GetBoneLocation(FName(StrikeBone(Mv))).Z - GetActorLocation().Z, Z0, Z1);
 }
 
 void AFighterActor::ShowState(const ksim::Fighter& F)
@@ -235,7 +251,7 @@ void AFighterActor::LogCheck(const ksim::Fighter& F, const TCHAR* Tag)
 	else
 	{
 		const ksim::MoveDef& Mv = ksim::kMoves[F.move_id];
-		const TCHAR* Bone = Mv.button == ksim::EButton::Punch ? TEXT("hand_r") : TEXT("foot_r");
+		const TCHAR* Bone = StrikeBone(Mv);
 		const FVector Strike = Rel(Bone);
 		UE_LOG(LogKarateka, Display, TEXT("FIGHTER_REACH move=%hs sf=%d %s_x=%.1f %s_z=%.1f hitbox_x=%d..%d hitbox_z=%d..%d (cm)"),
 			Mv.id, F.state_frame, Bone, Strike.X, Bone, Strike.Z, Mv.hb_x0 / 10, Mv.hb_x1 / 10, Mv.hb_z0 / 10, Mv.hb_z1 / 10);

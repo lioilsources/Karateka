@@ -25,6 +25,8 @@ public:
 	// Called every game tick with the current simulation state.
 	void ShowState(const ksim::Fighter& F);
 	void OnSimEvent(const ksim::Event& E, int32 Side);
+	// Height (cm above the floor) at which the move strikes: the striking bone in the shown pose, kept inside the hitbox.
+	double StrikeZ(uint8 MoveId) const;
 
 private:
 	void ShowMesh(const ksim::Fighter& F, bool bDown);

@@ -1,7 +1,7 @@
 [
   {"frame": 0, "side": 1, "in": ""},
   {"frame": 0, "side": 0, "in": "F"},
-  {"frame": 16, "side": 0, "in": ""},
-  {"frame": 21, "side": 0, "in": "FK"},
-  {"frame": 22, "side": 0, "in": ""}
+  {"frame": 21, "side": 0, "in": ""},
+  {"frame": 26, "side": 0, "in": "FK"},
+  {"frame": 27, "side": 0, "in": ""}
 ]

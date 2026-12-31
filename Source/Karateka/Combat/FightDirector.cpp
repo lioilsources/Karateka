@@ -4,6 +4,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Combat/FighterActor.h"
+#include "Combat/HitEffect.h"
 #include "Dev/ShotSubsystem.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
@@ -26,6 +27,7 @@ constexpr int32 RestartTicks = 180;
 constexpr float CameraFov = 35.0f;
 constexpr double TargetZ = 100.0;
 constexpr double EyeZ = 110.0;
+constexpr double EffectY = 35.0;   // in front of the bodies, towards the camera
 
 bool ParseLevel(const FString& S, ksim::BotLevel& Out)
 {
@@ -137,6 +139,7 @@ void AFightDirector::BeginPlay()
 		if (Fighters[S])
 		{
 			Fighters[S]->SetColor(Colors[S]);
+			Effects[S] = GetWorld()->SpawnActor<AHitEffect>(FVector::ZeroVector, FRotator::ZeroRotator);
 			OnSimEvent.AddLambda([F = Fighters[S], S](const ksim::Event& E) { if (IsValid(F)) { F->OnSimEvent(E, S); } });
 		}
 	}
@@ -178,13 +181,45 @@ void AFightDirector::StepOnce()
 	ksim::Input Human[2] = {ReadPlayer(), ksim::Input{}};
 	ksim::EventBuf Ev{};
 	RunnerStep(Run, Human, Ev);
+	++StepCount;
 	for (int32 I = 0; I < Ev.n; ++I)
 	{
 		if (Ev.e[I].type == ksim::EEvent::Violation)
 		{
 			UE_LOG(LogKarateka, Error, TEXT("FIGHT invariant violation frame=%u actor=%d"), Ev.e[I].frame, Ev.e[I].actor);
 		}
+		if (Ev.e[I].type == ksim::EEvent::Hit || Ev.e[I].type == ksim::EEvent::Blocked)
+		{
+			PendingHits.Add(Ev.e[I]);
+		}
 		OnSimEvent.Broadcast(Ev.e[I]);
+	}
+}
+
+void AFightDirector::ShowEffects()
+{
+	for (const ksim::Event& E : PendingHits)
+	{
+		const int32 A = E.actor & 1;
+		const ksim::Fighter& D = Run.m.f[1 - A];
+		if (!Effects[A] || !Fighters[A])
+		{
+			continue;
+		}
+		// On the defender, halfway between the hurtbox front edge and the body axis (the edge itself is in front of the
+		// body and reads as a hit on the attacker's arm), at the height of the striking hand or foot.
+		const FVector At((D.x_mm + D.facing * Run.m.rules->hurt_x1 / 2) * 0.1, EffectY, Fighters[A]->StrikeZ(E.move_id));
+		const bool bBlocked = E.type == ksim::EEvent::Blocked;
+		Effects[A]->Play(At, bBlocked, StepCount);
+		UE_LOG(LogKarateka, Display, TEXT("HITFX move=%hs %s x=%.1f z=%.1f"), ksim::kMoves[E.move_id].id, bBlocked ? TEXT("blocked") : TEXT("hit"), At.X, At.Z);
+	}
+	PendingHits.Reset();
+	for (AHitEffect* Fx : {Effects[0].Get(), Effects[1].Get()})
+	{
+		if (Fx)
+		{
+			Fx->ShowStep(StepCount);
+		}
 	}
 }
 
@@ -237,6 +272,7 @@ void AFightDirector::Tick(float DeltaSeconds)
 			Fighters[S]->ShowState(Run.m.f[S]);
 		}
 	}
+	ShowEffects();
 	UpdateView(DeltaSeconds, false);
 }
 
