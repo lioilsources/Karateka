@@ -7,6 +7,8 @@ Move export: reads generated/work/<move>/final.npz (60 fps), writes advance_mm (
 Data/moves/<move>.json and shifts hitbox x0/x1 so that range_mm = sum(advance[:startup+1]) + x1 + 250 still holds
 (range_mm is the intent; run tools/data/build_moves.py afterwards). FBX axes/scale for UE *(to verify in M2 import)*:
 metres scene, apply_unit_scale, forward -Z, up Y, no leaf bones, deform bones only.
+Finger bones (Data/rig/hands.json) are added to every clip; "fist" in the move json = [open_until, closed_from,
+closed_until, open_from] game frames keys the fist (hand_bones.py), otherwise the hands stay at rest (open).
 Last line: EXPORT OK fbx=<path> frames=N advance_mm=<sum>
 """
 import argparse
@@ -16,6 +18,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bl_rig  # noqa: E402
@@ -53,6 +56,46 @@ def export_mesh(a):
     print(f"EXPORT OK fbx={os.path.relpath(out, R.ROOT)} tris={tris}")
 
 
+HANDS = os.path.join(R.ROOT, "Data", "rig", "hands.json")
+
+
+def add_hand_bones(arm):
+    """Finger bones of Data/rig/hands.json (tools/blender/hand_bones.py), same rest as in hero.blend / SK_Hero.fbx."""
+    if not os.path.exists(HANDS) or "bones" not in json.load(open(HANDS)):
+        return {}
+    cfg = json.load(open(HANDS))
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    for nm, b in cfg["bones"].items():
+        e = eb.new(nm)
+        e.head = Vector((np.array(b["head"]) * bl_rig.CM).tolist())
+        e.tail = Vector((np.array(b["tail"]) * bl_rig.CM).tolist())
+        e.align_roll(Vector(b["z"]))
+    for nm, b in cfg["bones"].items():
+        eb[nm].parent = eb[b["parent"]]
+        eb[nm].use_connect = False
+        eb[nm].use_deform = True
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return cfg["fist"]
+
+
+def fist_amount(keys, f):
+    """keys = [open_until, closed_from, closed_until, open_from] in game frames (0 = open, 1 = fist)."""
+    if not keys:
+        return 0.0
+    a, b, c, d = keys
+    if f <= a or f >= d:
+        return 0.0
+    if f < b:
+        t = (f - a) / (b - a)
+    elif f <= c:
+        return 1.0
+    else:
+        t = (d - f) / (d - c)
+    return t * t * (3 - 2 * t)
+
+
 def export_move(a):
     mv_path = os.path.join(R.ROOT, "Data", "moves", f"{a.move}.json")
     mv = json.load(open(mv_path))
@@ -70,11 +113,18 @@ def export_move(a):
     G, P = R.fk(L, root, pelvis, sk)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     arm = bl_rig.build_armature(sk)
+    fist = add_hand_bones(arm)
     sc = bpy.context.scene
     sc.render.fps = 60
     sc.frame_start, sc.frame_end = 1, F
     for f in range(F):
         bl_rig.apply_pose(arm, sk, G[f], P[f], frame=f + 1)
+        k = fist_amount(mv.get("fist"), f)
+        for nm, q in fist.items():
+            pb = arm.pose.bones[nm]
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = Quaternion().slerp(Quaternion(q), k)
+            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
     arm.animation_data.action.name = f"AS_Hero_{camel(a.move)}"
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)
