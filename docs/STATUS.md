@@ -55,3 +55,4 @@
 - **M3 reimport `crouch_punch` a `side_kick` (31. 12., MacBook, FBX z dde8e34):** `IMPORT OK clips=5`, `botmatch 100` == karateka_sim. side_kick 84,1/96,8 cm (shoda s `reach.py`), crouch_punch 55,0/48,1 cm, obojí v hitboxu.
   - crouch_punch: skok zmizel, paže jde plynule po jedné linii; otevřená dlaň a rovná paže ale působí spíš jako dotyk než úder.
   - side_kick na vzdálenost 1360 mm pořád končí na pohled před soupeřem (chodidlo 84 cm, `range_mm` 1500). Čeká na schválení vzhledu všech 4 úderů uživatelem.
+- **M3 schválení uživatelem (31. 12.):** `jab`, `side_kick`, `roundhouse_kick` schválené, klipy v gitu. `crouch_punch` vylepšit (zavřená pěst, nápřah), jeho klip se commitne až po novém schválení. Kroky v Unrealu od teď dělá session Karateka-Macbook.
