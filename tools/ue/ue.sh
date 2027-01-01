@@ -3,10 +3,12 @@
 #   ue.sh build                       compile KaratekaEditor, create L_Arena if missing
 #   ue.sh map                         (re)create Content/Karateka/Arenas/L_Arena.umap
 #   ue.sh fx                          (re)create Content/Karateka/Effects/M_HitEffect (make_fx.py)
+#   ue.sh arena                       (re)create Content/Karateka/Arenas/Dojo from generated/work/dojo (make_arena.py)
 #   ue.sh shot <name> [--frame N]     run the game offscreen, save Saved/Shots/<name>_<N>.png (default N=60)
 #   ue.sh run [--script f.json] [--bots a,b] [--shots f1,f2] [--sim]   run the game offscreen with test
-#                                     switches (--sim: one sim frame per shot tick, exact frames)
-#   ue.sh import                      import generated/work FBX (SK_Hero, AS_Hero_*) into Content/Karateka (import_assets.py)
+#                                     switches (--sim: one sim frame per shot tick, exact frames;
+#                                     --shots auto: whole match with title and result, then match_report.py)
+#   ue.sh import [move...]            import generated/work FBX (SK_Hero, AS_Hero_*) into Content/Karateka (import_assets.py)
 #   ue.sh review <move>               demo script Data/scripts/<move>_demo.json, one shot per sim frame of the move
 #                                     (Saved/Shots/<move>_<frame>.png), then tools/check/move_review.py -> sheet + loop.gif
 #   ue.sh botmatch [N]                N bot matches hard,hard without rendering, Saved/botmatch.json must equal karateka_sim
@@ -66,6 +68,13 @@ run_game() {
     -windowed -ResX=1280 -ResY=720 -nosound -stdout -unattended -ExitTimeout=1800 -NoProgressTimeout=900 "$@"
 }
 
+make_arena() {
+  run_logged arena "$EDITOR-Cmd" "$PROJECT" -run=pythonscript -script="$ROOT/tools/ue/make_arena.py" \
+    -unattended -AllowCommandletRendering -nosplash -stdout -FullStdOutLogOutput || true
+  grep -h "MAKE_ARENA " "$RUN/ue-arena.log" | sed 's/^.*MAKE_ARENA /MAKE_ARENA /' | sort -u
+  grep -q "MAKE_ARENA OK" "$RUN/ue-arena.log" || { echo "ue.sh arena: no MAKE_ARENA OK" >&2; return 1; }
+}
+
 make_fx() {
   run_logged fx "$EDITOR-Cmd" "$PROJECT" -run=pythonscript -script="$ROOT/tools/ue/make_fx.py" \
     -unattended -AllowCommandletRendering -nosplash -stdout -FullStdOutLogOutput || true
@@ -82,7 +91,9 @@ case "$cmd" in
     ;;
   map) make_map ;;
   fx) make_fx ;;
+  arena) make_arena ;;
   import)
+    export KARATEKA_IMPORT="$(IFS=,; echo "$*")"
     run_logged import "$EDITOR-Cmd" "$PROJECT" -run=pythonscript -script="$ROOT/tools/ue/import_assets.py" \
       -unattended -nullrhi -nosplash -stdout -FullStdOutLogOutput || true
     grep -h "IMPORT " "$RUN/ue-import.log" | grep -v "^LogPython: Error" | sed 's/^.*IMPORT /IMPORT /' | tail -4
@@ -108,17 +119,22 @@ case "$cmd" in
     ls "$ROOT/Saved/Shots/${name}_${frame}.png"
     ;;
   run)
-    extra=()
+    extra=(); auto=0
     while [[ $# -gt 0 ]]; do
       case "$1" in
         --script) extra+=(-Script="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"); shift 2 ;;
         --bots) extra+=(-Bots="$2"); shift 2 ;;
         --sim) extra+=(-ShotSim); shift ;;
-        --shots) extra+=(-Shot=run -ShotFrames="$2"); shift 2 ;;
+        --shots)
+          if [[ "$2" == auto ]]; then auto=1; extra+=(-Shot=match -ShotFrames=auto -ShotSim -Flow)
+          else extra+=(-Shot=run -ShotFrames="$2"); fi
+          shift 2 ;;
         *) echo "ue.sh run: unknown $1" >&2; exit 2 ;;
       esac
     done
+    if [[ $auto == 1 ]]; then rm -f "$ROOT"/Saved/Shots/match_*.png "$ROOT/Saved/report.json"; fi
     run_game run "${extra[@]}"
+    if [[ $auto == 1 ]]; then python3 "$ROOT/tools/check/match_report.py"; fi
     ;;
   botmatch)
     n="${1:-100}"
@@ -146,5 +162,5 @@ case "$cmd" in
     while kill -0 "$pid" 2>/dev/null; do sleep 30; done
     tail -30 "$RUN/bg-$sub.log"
     ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  *) sed -n '2,17p' "$0"; exit 2 ;;
 esac

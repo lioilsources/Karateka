@@ -4,10 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "KaratekaGameMode.generated.h"
 
-class AStaticMeshActor;
-class UStaticMesh;
-
-// Builds the whole scene at run time in the empty map L_Arena: floor, lights, camera and the AFightDirector (fight and fighters).
+// Builds the whole scene at run time in the empty map L_Arena: arena (Data/arenas/dojo.json), camera and the AFightDirector (fight and fighters).
 UCLASS()
 class KARATEKA_API AKaratekaGameMode : public AGameModeBase
 {
@@ -15,8 +12,6 @@ class KARATEKA_API AKaratekaGameMode : public AGameModeBase
 
 public:
 	AKaratekaGameMode();
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void StartPlay() override;
-
-private:
-	AStaticMeshActor* SpawnShape(UStaticMesh* Mesh, const FVector& Location, const FVector& Scale, const FLinearColor& Color);
 };

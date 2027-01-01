@@ -3,6 +3,7 @@
 Run through ue.sh import (UnrealEditor-Cmd -run=pythonscript). Mesh once, then each clip on the SK_Hero skeleton:
   generated/work/hero/SK_Hero.fbx          -> /Game/Karateka/Characters/Hero/SK_Hero (+ SK_Hero_Skeleton, material, texture)
   generated/work/<move>/AS_Hero_<Move>.fbx -> /Game/Karateka/Animations/Hero/<Move>/AS_Hero_<Move>
+KARATEKA_IMPORT=<move>,<move> (ue.sh import <move>...) imports only those clips and leaves the mesh, skeleton and other clips alone.
 Axes and scale are locked here (verified in M2 by the control shot, docs/STATUS.md): Blender export forward -Z, up Y,
 units in metres but declared as cm; UE convert_scene on, uniform scale 100 (m -> cm), no extra rotation, so the hero stands 175 cm tall facing +X.
 Prints IMPORT OK ... on success (the commandlet's exit code is unreliable, see ue.sh map).
@@ -103,7 +104,12 @@ def import_clip(move, skeleton):
     return name, keys
 
 
+ONLY = [m for m in os.environ.get("KARATEKA_IMPORT", "").split(",") if m]
+
+
 def moves_with_clips():
+    if ONLY:
+        return ONLY
     out = []
     for f in sorted(os.listdir(os.path.join(ROOT, "Data", "moves"))):
         move = f[:-5]
@@ -113,7 +119,8 @@ def moves_with_clips():
 
 
 def main():
-    import_mesh()
+    if not ONLY:
+        import_mesh()
     mesh = unreal.load_asset(MESH)
     skeleton = unreal.load_asset(SKELETON)
     if mesh is None or skeleton is None:
@@ -125,7 +132,7 @@ def main():
     clips = [import_clip(m, skeleton) for m in moves_with_clips()]
     # AssetImportTask.save writes only the imported mesh/clip packages; the skeleton, material and texture made
     # along with the mesh stay dirty in memory, and the game then loads SK_Hero without a skeleton (bind pose).
-    for d in (CHAR_DIR, ANIM_DIR):
+    for d in ([f"{ANIM_DIR}/{camel(m)}" for m in ONLY] or (CHAR_DIR, ANIM_DIR)):
         unreal.EditorAssetLibrary.save_directory(d, only_if_is_dirty=False, recursive=True)
     missing = [p for p in (MESH, SKELETON) if not os.path.isfile(
         os.path.join(ROOT, "Content", p[len("/Game/"):] + ".uasset"))]

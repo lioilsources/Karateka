@@ -1,0 +1,252 @@
+{
+ "name": "m4_mesh_lantern",
+ "group": "m4_dojo",
+ "kind": "comfy",
+ "model": "TRELLIS.2-4B (MIT) via ComfyUI-Trellis2 on Spark",
+ "note": "Input = generated/m4_dojo/pick_lantern.png (chosen m4_prop_lantern, copied by tools/gen/pick_dojo.sh). convert_prop.py turns the GLB into SM_*.fbx.",
+ "params": {
+  "seed": 4502
+ },
+ "upload": {
+  "hero_image": "generated/m4_dojo/pick_lantern.png"
+ },
+ "workflow": {
+  "1": {
+   "class_type": "Trellis2LoadModel",
+   "inputs": {
+    "modelname": "microsoft/TRELLIS.2-4B",
+    "backend": "sdpa",
+    "device": "cuda",
+    "low_vram": true,
+    "keep_models_loaded": false,
+    "conv_backend": "flex_gemm",
+    "sparse_backend": "sdpa",
+    "use_reconviagen": false
+   }
+  },
+  "2": {
+   "class_type": "Trellis2LoadImageWithTransparency",
+   "inputs": {
+    "image": "{hero_image}"
+   }
+  },
+  "3": {
+   "class_type": "Trellis2PreProcessImage",
+   "inputs": {
+    "image": [
+     "2",
+     0
+    ],
+    "padding": 10,
+    "remove_background": true,
+    "max_size": 1024
+   }
+  },
+  "4": {
+   "class_type": "Trellis2ImageCondGenerator",
+   "inputs": {
+    "pipeline": [
+     "1",
+     0
+    ],
+    "image": [
+     "3",
+     0
+    ],
+    "max_views": 1
+   }
+  },
+  "5": {
+   "class_type": "Trellis2SparseGenerator",
+   "inputs": {
+    "pipeline": [
+     "4",
+     2
+    ],
+    "image_cond": [
+     "4",
+     0
+    ],
+    "seed": "{seed}",
+    "sparse_structure_steps": 25,
+    "sparse_structure_guidance_strength": 6.5,
+    "sparse_structure_guidance_rescale": 0.05,
+    "sparse_structure_rescale_t": 4.0,
+    "sparse_structure_sampler": "euler",
+    "sparse_structure_resolution": 32,
+    "sparse_structure_guidance_interval_start": 0.1,
+    "sparse_structure_guidance_interval_end": 1.0,
+    "fill_holes": true,
+    "hole_iterations": 1,
+    "verbose": false,
+    "dino_lock": 0.0,
+    "dino_substeps": 4,
+    "hole_fill_algorithm": "flood_fill",
+    "dino_foundation_cap": 1.0,
+    "keep_only_shell": true
+   }
+  },
+  "6": {
+   "class_type": "Trellis2ShapeGenerator",
+   "inputs": {
+    "pipeline": [
+     "5",
+     2
+    ],
+    "image_cond": [
+     "4",
+     0
+    ],
+    "coords": [
+     "5",
+     0
+    ],
+    "resolution": 512,
+    "shape_steps": 25,
+    "shape_guidance_strength": 6.5,
+    "shape_guidance_rescale": 0.05,
+    "shape_rescale_t": 4.0,
+    "shape_sampler": "heun",
+    "shape_guidance_interval_start": 0.1,
+    "shape_guidance_interval_end": 1.0,
+    "verbose": false,
+    "dino_lock": 0.0,
+    "dino_substeps": 4,
+    "dino_foundation_cap": 1.0
+   }
+  },
+  "7": {
+   "class_type": "Trellis2ShapeCascadeGenerator",
+   "inputs": {
+    "pipeline": [
+     "6",
+     2
+    ],
+    "image_cond": [
+     "4",
+     1
+    ],
+    "shape_slat": [
+     "6",
+     0
+    ],
+    "from_resolution": [
+     "6",
+     1
+    ],
+    "to_resolution": 1024,
+    "sparse_structure_resolution": [
+     "5",
+     1
+    ],
+    "max_num_tokens": 999999,
+    "shape_steps": 12,
+    "shape_guidance_strength": 6.5,
+    "shape_guidance_rescale": 0.05,
+    "shape_rescale_t": 4.0,
+    "shape_sampler": "heun",
+    "shape_guidance_interval_start": 0.1,
+    "shape_guidance_interval_end": 1.0,
+    "verbose": false,
+    "dino_lock": 0.0,
+    "dino_substeps": 4,
+    "dino_foundation_cap": 1.0
+   }
+  },
+  "8": {
+   "class_type": "Trellis2TexSlatGenerator",
+   "inputs": {
+    "pipeline": [
+     "7",
+     2
+    ],
+    "image_cond": [
+     "4",
+     1
+    ],
+    "shape_slat": [
+     "7",
+     0
+    ],
+    "resolution": 1024,
+    "texture_steps": 12,
+    "texture_guidance_strength": 6.5,
+    "texture_guidance_rescale": 0.05,
+    "texture_rescale_t": 4.0,
+    "texture_sampler": "heun",
+    "texture_guidance_interval_start": 0.0,
+    "texture_guidance_interval_end": 0.9,
+    "verbose": false,
+    "dino_lock": 0.0,
+    "dino_substeps": 4,
+    "dino_foundation_cap": 1.0
+   }
+  },
+  "9": {
+   "class_type": "Trellis2DecodeLatents",
+   "inputs": {
+    "pipeline": [
+     "8",
+     1
+    ],
+    "shape_slat": [
+     "7",
+     0
+    ],
+    "resolution": [
+     "7",
+     1
+    ],
+    "use_tiled_decoder": true,
+    "texture_slat": [
+     "8",
+     0
+    ]
+   }
+  },
+  "10": {
+   "class_type": "Trellis2PostProcessAndUnWrapAndRasterizer",
+   "inputs": {
+    "mesh": [
+     "9",
+     0
+    ],
+    "bvh": [
+     "9",
+     1
+    ],
+    "mesh_cluster_threshold_cone_half_angle_rad": 60.0,
+    "mesh_cluster_refine_iterations": 0,
+    "mesh_cluster_global_iterations": 1,
+    "mesh_cluster_smooth_strength": 1,
+    "texture_size": 1024,
+    "remesh": true,
+    "remesh_band": 1.0,
+    "remesh_project": 0.0,
+    "target_face_num": 40000,
+    "simplify_method": "Meshlib",
+    "fill_holes": true,
+    "texture_alpha_mode": "OPAQUE",
+    "dual_contouring_resolution": "1024",
+    "double_side_material": false,
+    "remove_floaters": true,
+    "bake_on_vertices": false,
+    "use_custom_normals": false,
+    "remove_inner_faces": true,
+    "inpainting": "telea"
+   }
+  },
+  "11": {
+   "class_type": "Trellis2ExportMesh",
+   "inputs": {
+    "trimesh": [
+     "10",
+     0
+    ],
+    "filename_prefix": "karateka/{name}",
+    "file_format": "glb"
+   }
+  }
+ },
+ "fetch_glob": "karateka/{name}_*.glb"
+}

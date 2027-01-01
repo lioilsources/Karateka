@@ -1,0 +1,15 @@
+{
+  "id": "dojo",
+  "assets": "/Game/Karateka/Arenas/Dojo",
+  "floor": { "size_cm": [4000, 2200], "tile_cm": 260 },
+  "backdrop": { "y_cm": -450, "width_cm": 3900, "image_width_cm": 1300, "image_aspect": 1.7931, "floor_line": 0.33, "brightness": 0.55 },
+  "key_light": { "pitch": -38, "yaw": -62, "intensity": 13.0, "color": [1.0, 0.93, 0.82] },
+  "rim_light": { "pitch": -30, "yaw": 115, "intensity": 5.0, "color": [0.55, 0.75, 1.0] },
+  "sky_intensity": 2.2,
+  "props": [
+    { "mesh": "SM_Drum", "at_cm": [-310, -330], "yaw": 60, "height_cm": 135 },
+    { "mesh": "SM_Lantern", "at_cm": [215, -400], "yaw": 30, "height_cm": 120 },
+    { "mesh": "SM_Rack", "at_cm": [325, -350], "yaw": 75, "height_cm": 125 },
+    { "mesh": "SM_Bonsai", "at_cm": [-185, -400], "yaw": 0, "height_cm": 110 }
+  ]
+}

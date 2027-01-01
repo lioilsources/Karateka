@@ -1,13 +1,14 @@
 #include "Combat/FightDirector.h"
 
 #include "Karateka.h"
-#include "Camera/CameraActor.h"
-#include "Camera/CameraComponent.h"
+#include "Camera/FightCamera.h"
 #include "Combat/FighterActor.h"
 #include "Combat/HitEffect.h"
 #include "Dev/ShotSubsystem.h"
 #include "Dom/JsonObject.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -17,16 +18,18 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "UI/SFightUi.h"
+#include "Widgets/SWeakWidget.h"
 
 namespace
 {
 constexpr double StepSeconds = 1.0 / ksim::kFps;
 constexpr int32 MaxStepsPerTick = 5;
 constexpr int32 RestartTicks = 180;
-// Camera (docs/IMPLEMENTATION.md, Kamera): side view, horizontal FOV 35, target 100 cm, eye 110 cm.
-constexpr float CameraFov = 35.0f;
-constexpr double TargetZ = 100.0;
-constexpr double EyeZ = 110.0;
+constexpr double WinnerSeconds = 2.2;    // the camera reaches the winner before the result covers the picture
+constexpr double FlowTitleSeconds = 1.0;
+constexpr double FlowResultSeconds = 0.5;
+const TCHAR* LevelNames[] = {TEXT("easy"), TEXT("normal"), TEXT("hard")};
 constexpr double EffectY = 35.0;   // in front of the bodies, towards the camera
 
 bool ParseLevel(const FString& S, ksim::BotLevel& Out)
@@ -143,8 +146,17 @@ void AFightDirector::BeginPlay()
 			OnSimEvent.AddLambda([F = Fighters[S], S](const ksim::Event& E) { if (IsValid(F)) { F->OnSimEvent(E, S); } });
 		}
 	}
+	FString Shot;
+	bFlow = FParse::Param(Cmd, TEXT("Flow"));
+	bPlayer = !Bots[0] && Script.IsEmpty() && !bFlow && !FParse::Value(Cmd, TEXT("-Shot="), Shot);
+	Screen = bPlayer || bFlow ? EFightScreen::Title : EFightScreen::Match;
+	if (GEngine && GEngine->GameViewport && !FParse::Param(Cmd, TEXT("DebugHud")))
+	{
+		SAssignNew(Ui, SFightUi, this);
+		GEngine->GameViewport->AddViewportWidgetContent(Ui.ToSharedRef(), 10);
+	}
 	StartMatch(Seed);
-	UpdateView(0.0f, true);
+	QueueShot(TEXT("title"), 0);
 	UE_LOG(LogKarateka, Display, TEXT("FIGHT start %s vs %s seed=%u steps=%d script=%d"), *BotNames[0], *BotNames[1], Seed, SimSteps, Script.Num());
 }
 
@@ -152,6 +164,9 @@ void AFightDirector::StartMatch(uint32 MatchSeed)
 {
 	RunnerInit(Run, ksim::kHeroRules, MatchSeed, Levels, Bots, Script.GetData(), uint32(Script.Num()));
 	MatchEndTicks = 0;
+	bMatchOver = false;
+	OccludedFrames = 0;
+	PendingHits.Reset();
 }
 
 ksim::Input AFightDirector::ReadPlayer() const
@@ -192,6 +207,14 @@ void AFightDirector::StepOnce()
 		{
 			PendingHits.Add(Ev.e[I]);
 		}
+		switch (Ev.e[I].type)
+		{
+		case ksim::EEvent::Hit: QueueShot(TEXT("hit"), 2); break;
+		case ksim::EEvent::Blocked: QueueShot(TEXT("block"), 2); break;
+		case ksim::EEvent::Knockdown: QueueShot(TEXT("knockdown"), 16); break;
+		case ksim::EEvent::KO: QueueShot(TEXT("ko"), 20); break;
+		default: break;
+		}
 		OnSimEvent.Broadcast(Ev.e[I]);
 	}
 }
@@ -223,22 +246,124 @@ void AFightDirector::ShowEffects()
 	}
 }
 
-void AFightDirector::Tick(float DeltaSeconds)
+void AFightDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
-	Super::Tick(DeltaSeconds);
-	if (Matches > 0)
+	if (Ui && GEngine && GEngine->GameViewport)
 	{
-		TickBotMatch();
+		GEngine->GameViewport->RemoveViewportWidgetContent(Ui.ToSharedRef());
+	}
+	Ui.Reset();
+	Super::EndPlay(Reason);
+}
+
+void AFightDirector::SetCamera(AFightCamera* InCamera)
+{
+	Camera = InCamera;
+	if (Camera)
+	{
+		Camera->Update(Run.m, 0.0f, true);
+	}
+}
+
+FString AFightDirector::GetSideName(int32 Side) const
+{
+	if (!Bots[Side])
+	{
+		return Side == 0 ? TEXT("PLAYER") : TEXT("PLAYER 2");
+	}
+	return (Bots[0] && Bots[1] ? FString::Printf(TEXT("CPU %d "), Side + 1) : FString(TEXT("CPU "))) + BotNames[Side].ToUpper();
+}
+
+void AFightDirector::SetScreen(EFightScreen InScreen)
+{
+	Screen = InScreen;
+	ScreenSeconds = 0.0;
+}
+
+bool AFightDirector::Pressed(std::initializer_list<FKey> Keys) const
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	for (const FKey& K : Keys)
+	{
+		if (PC && PC->WasInputKeyJustPressed(K))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void AFightDirector::TickTitle()
+{
+	if (bPlayer)
+	{
+		if (Pressed({EKeys::A, EKeys::Left, EKeys::Gamepad_DPad_Left})) { Difficulty = FMath::Max(0, Difficulty - 1); }
+		if (Pressed({EKeys::D, EKeys::Right, EKeys::Gamepad_DPad_Right})) { Difficulty = FMath::Min(2, Difficulty + 1); }
+	}
+	const bool bGo = bPlayer ? Pressed({EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_Special_Right})
+		: ScreenSeconds > FlowTitleSeconds && AutoShots.IsEmpty();
+	if (!bGo)
+	{
 		return;
 	}
-	if (ksim::RunnerDone(Run))
+	if (bPlayer)
+	{
+		BotNames[1] = LevelNames[Difficulty];
+		ParseLevel(BotNames[1], Levels[1]);
+		StartMatch(uint32(FPlatformTime::Cycles()));
+	}
+	SetScreen(EFightScreen::Match);
+	QueueShot(TEXT("round"), 60);
+}
+
+void AFightDirector::TickMatchOver()
+{
+	if (!bMatchOver)
+	{
+		bMatchOver = true;
+		ScreenSeconds = 0.0;
+		WriteReport();
+	}
+	if (!bPlayer && !bFlow)
 	{
 		if (++MatchEndTicks > RestartTicks)
 		{
 			StartMatch(Run.m.rng + 1);
 		}
+		return;
 	}
-	else if (UShotSubsystem* Shots = GetGameInstance()->GetSubsystem<UShotSubsystem>(); Shots && FParse::Param(FCommandLine::Get(), TEXT("ShotSim")))
+	if (Screen == EFightScreen::Match)
+	{
+		if (ScreenSeconds > WinnerSeconds)
+		{
+			QueueShot(TEXT("winner"), 0);
+			if (AutoShots.IsEmpty())
+			{
+				SetScreen(EFightScreen::Result);
+			}
+		}
+		return;
+	}
+	if (ScreenSeconds > FlowResultSeconds)
+	{
+		QueueShot(TEXT("result"), 0);
+	}
+	if (bPlayer && Pressed({EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_Special_Right}))
+	{
+		StartMatch(Run.m.rng + 1);
+		SetScreen(EFightScreen::Match);
+	}
+	else if (bPlayer && Pressed({EKeys::Escape, EKeys::Gamepad_FaceButton_Right}))
+	{
+		StartMatch(Run.m.rng + 1);
+		SetScreen(EFightScreen::Title);
+	}
+}
+
+void AFightDirector::StepMatch(float DeltaSeconds)
+{
+	UShotSubsystem* Shots = GetGameInstance()->GetSubsystem<UShotSubsystem>();
+	if (Shots && FParse::Param(FCommandLine::Get(), TEXT("ShotSim")))
 	{
 		// Review shots: one sim frame per tick, held while a shot is pending (deterministic pictures, see ShotSubsystem).
 		if (!Shots->HoldsSim())
@@ -265,6 +390,35 @@ void AFightDirector::Tick(float DeltaSeconds)
 			StepOnce();
 		}
 	}
+}
+
+void AFightDirector::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (Matches > 0)
+	{
+		TickBotMatch();
+		return;
+	}
+	const int64 StepBefore = StepCount;
+	ScreenSeconds += DeltaSeconds;
+	if (Screen == EFightScreen::Title)
+	{
+		TickTitle();
+	}
+	else if (ksim::RunnerDone(Run))
+	{
+		TickMatchOver();
+	}
+	else if (bPlayer && Pressed({EKeys::Escape}))
+	{
+		StartMatch(Run.m.rng + 1);
+		SetScreen(EFightScreen::Title);
+	}
+	else
+	{
+		StepMatch(DeltaSeconds);
+	}
 	for (int32 S = 0; S < 2; ++S)
 	{
 		if (Fighters[S])
@@ -273,23 +427,60 @@ void AFightDirector::Tick(float DeltaSeconds)
 		}
 	}
 	ShowEffects();
-	UpdateView(DeltaSeconds, false);
+	if (Camera)
+	{
+		Camera->Update(Run.m, DeltaSeconds, false);
+		if (!bViewTrace)
+		{
+			// The backdrop stands behind the fighters: a trace that misses it means the check below cannot see anything.
+			FHitResult Hit;
+			const FVector From = Camera->GetActorLocation();
+			bViewTrace = GetWorld()->LineTraceSingleByChannel(Hit, From, FVector(From.X, -5000.0, From.Z), ECC_Visibility);
+		}
+		if (StepCount != StepBefore && Fighters[0] && Fighters[1])
+		{
+			OccludedFrames += Camera->IsOccluded(*Fighters[0]) || Camera->IsOccluded(*Fighters[1]);
+		}
+	}
+	if (UShotSubsystem* Shots = GetGameInstance()->GetSubsystem<UShotSubsystem>())
+	{
+		TickAutoShots(*Shots);
+	}
 }
 
-void AFightDirector::UpdateView(float DeltaSeconds, bool bSnap)
+void AFightDirector::QueueShot(const TCHAR* Label, int32 DelaySteps)
 {
-	if (!Camera)
+	const UShotSubsystem* Shots = GetGameInstance()->GetSubsystem<UShotSubsystem>();
+	if (Shots && Shots->IsAuto() && !AutoSeen.Contains(Label))
 	{
-		return;
+		AutoSeen.Add(Label);
+		AutoShots.Add({Label, StepCount + DelaySteps});
 	}
-	const double X0 = Run.m.f[0].x_mm * 0.1, X1 = Run.m.f[1].x_mm * 0.1;
-	const double Gap = FMath::Abs(X1 - X0);
-	const double Dist = FMath::Clamp(1.2 * (Gap * 0.5 + 150.0) / FMath::Tan(FMath::DegreesToRadians(CameraFov * 0.5)), 650.0, 1550.0);
-	const FVector Goal(0.5 * (X0 + X1), Dist, EyeZ);
-	const FVector Loc = bSnap ? Goal : FMath::VInterpTo(Camera->GetActorLocation(), Goal, DeltaSeconds, 4.0f);
-	const FVector Target(Loc.X, 0.0, TargetZ);
-	Camera->SetActorLocationAndRotation(Loc, (Target - Loc).Rotation());
-	Camera->GetCameraComponent()->SetFieldOfView(CameraFov);
+}
+
+void AFightDirector::TickAutoShots(UShotSubsystem& Shots)
+{
+	for (int32 I = 0; I < AutoShots.Num(); ++I)
+	{
+		if (StepCount >= AutoShots[I].Step)
+		{
+			if (Shots.RequestAuto(AutoShots[I].Label, AutoShots[I].Label == TEXT("result")))
+			{
+				AutoShots.RemoveAt(I);
+			}
+			return;   // one at a time: the next one waits for the file of this one
+		}
+	}
+}
+
+void AFightDirector::WriteReport() const
+{
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("report.json"));
+	const FString J = FString::Printf(TEXT("{\"match_end\": %s, \"winner\": %d, \"wins\": [%d, %d], \"frames\": %u, \"violations\": %d, \"occluded_frames\": %d, \"view_trace\": %s}\n"),
+		Run.m.phase == ksim::EPhase::MatchEnd ? TEXT("true") : TEXT("false"), Run.m.winner, Run.m.wins[0], Run.m.wins[1], Run.m.frame, Run.m.violations,
+		OccludedFrames, bViewTrace ? TEXT("true") : TEXT("false"));
+	FFileHelper::SaveStringToFile(J, *Path);
+	UE_LOG(LogKarateka, Display, TEXT("REPORT %s"), *J.TrimEnd());
 }
 
 void AFightDirector::TickBotMatch()

@@ -1,4 +1,5 @@
-"""Creates /Game/Karateka/Effects/M_HitEffect, the material of AHitEffect: unlit translucent burst on one square.
+"""Creates M_Glow (see make_glow) and /Game/Karateka/Effects/M_HitEffect, the material of AHitEffect: unlit
+translucent burst on one square.
 
 Run through ue.sh fx (UnrealEditor-Cmd -run=pythonscript). Parameters: Color, Age (0 = contact, 1 = gone).
 Prints MAKE_FX OK on success.
@@ -23,6 +24,55 @@ float core = 1 - smoothstep(0.12, 0.38, r);
 return float2(core, body * hole * (1 - Age * Age * 0.8));
 """
 
+
+
+def make_glow():
+    """M_Glow: soft round light, additive; parameters Color, Strength. Used by the mega_sword hand trail."""
+    path = f"{PATH}/M_Glow"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_Glow", PATH, unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+
+    def n(cls, x, y, **props):
+        e = lib.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    uv_ = n(unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    inp = unreal.CustomInput()
+    inp.set_editor_property("input_name", "UV")
+    ball = n(unreal.MaterialExpressionCustom, -650, 0, description="Ball", inputs=[inp],
+             output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+             code="float r = saturate(1 - length(UV * 2 - 1)); return r * r;")
+    # white only in the core, so the light keeps its colour on bright backgrounds
+    core_ = n(unreal.MaterialExpressionPower, -500, -100, const_exponent=3.0)
+    col = n(unreal.MaterialExpressionVectorParameter, -650, -300, parameter_name="Color",
+            default_value=unreal.LinearColor(0.3, 0.7, 1.0, 1.0))
+    hot = n(unreal.MaterialExpressionConstant3Vector, -650, -450, constant=unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    strength = n(unreal.MaterialExpressionScalarParameter, -650, 200, parameter_name="Strength", default_value=1.0)
+    blend = n(unreal.MaterialExpressionLinearInterpolate, -350, -250)
+    alpha_ = n(unreal.MaterialExpressionMultiply, -350, 100)
+    wires = [
+        lib.connect_material_expressions(uv_, "", ball, "UV"),
+        lib.connect_material_expressions(col, "", blend, "A"),
+        lib.connect_material_expressions(hot, "", blend, "B"),
+        lib.connect_material_expressions(ball, "", core_, "Base"),
+        lib.connect_material_expressions(core_, "", blend, "Alpha"),
+        lib.connect_material_expressions(ball, "", alpha_, "A"),
+        lib.connect_material_expressions(strength, "", alpha_, "B"),
+        lib.connect_material_property(blend, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR),
+        lib.connect_material_property(alpha_, "", unreal.MaterialProperty.MP_OPACITY)]
+    errs = lib.recompile_material(m)
+    for e in errs:
+        unreal.log_error(f"MAKE_FX glow shader: {e}")
+    return all(wires) and not errs and unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
+
+
+glow_ok = make_glow()
 if unreal.EditorAssetLibrary.does_asset_exist(full):
     unreal.EditorAssetLibrary.delete_asset(full)
 mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(NAME, PATH, unreal.Material, unreal.MaterialFactoryNew())
@@ -69,7 +119,7 @@ ok = all([
 errors = lib.recompile_material(mat)  # needs a renderer: -AllowCommandletRendering, not -nullrhi
 for e in errors:
     unreal.log_error(f"MAKE_FX shader: {e}")
-if ok and not errors and unreal.EditorAssetLibrary.save_asset(full, only_if_is_dirty=False):
+if glow_ok and ok and not errors and unreal.EditorAssetLibrary.save_asset(full, only_if_is_dirty=False):
     unreal.log("MAKE_FX OK " + full)
 else:
     unreal.log_error("MAKE_FX FAIL")

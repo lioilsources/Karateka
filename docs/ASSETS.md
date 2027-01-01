@@ -39,3 +39,6 @@ huggingface.co/nvidia/GEM-X, huggingface.co/nvidia/SOMA-X.
 | Animace `AS_Hero_FrontKick` (pokus `t1`, 32 snímků @ 60 fps) | Wan 2.2 + GEM-X (L40S), `retarget`/`polish`/`retime` v Blenderu | `generated/work/front_kick/` → `Content/Karateka/Animations/Hero/FrontKick/` | ano, po schválení archu a smyčky |
 | `SK_Hero` v UE (síť, kostra, materiál, textura) | `tools/ue/import_assets.py` z `SK_Hero.fbx` | `Content/Karateka/Characters/Hero/` | ano, po schválení |
 | Animace 7 úderů M3 (`AS_Hero_<Move>`, pokusy v `Data/moves/*.json` → `source`) a reakce (retarget) | Wan 2.2 + GEM-X (L40S), `retarget`/`polish`/`retime` | `generated/work/<move>/` | ano, po schválení archu |
+| Pozadí dojo `T_DojoBackdrop` (`m4_backdrop_03`) a podlaha `T_DojoFloor` (`m4_floor_01`, otočená a tlumená) | Qwen-Image, Spark (`m4_backdrop`, `m4_floor`), výběr `tools/gen/pick_dojo.sh` | `generated/m4_dojo/` → `Content/Karateka/Arenas/Dojo/` | ano, po schválení vzhledu |
+| Rekvizity `SM_Drum`, `SM_Lantern`, `SM_Rack`, `SM_Bonsai` (≤ 20k trojúhelníků, textura 1024) | Qwen-Image (`m4_prop_*`) → TRELLIS.2 (`m4_mesh_*`), Spark; `tools/blender/convert_prop.py` | dtto | ano, po schválení vzhledu |
+| Materiály `M_HitEffect` (zásah, kryt) a `M_Glow` (světlo mega meče) | vlastní, `tools/ue/make_fx.py` (bez textur) | `Content/Karateka/Effects/` | ano |

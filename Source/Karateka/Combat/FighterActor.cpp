@@ -21,6 +21,12 @@ const FLinearColor LimbActive(1.0f, 0.85f, 0.0f);
 const FLinearColor LimbBlock(0.9f, 0.9f, 0.9f);
 const TCHAR* HeroMesh = TEXT("/Game/Karateka/Characters/Hero/SK_Hero.SK_Hero");
 constexpr double SimFps = 60.0;
+// Light of the mega_sword hand: comes up during the wind-up, trails the cut, fades in the recovery.
+const FLinearColor GlowColor(0.03f, 0.3f, 1.0f);
+constexpr double GlowHeadCm = 62.0;
+constexpr double GlowTailCm = 30.0;
+constexpr double TrailFrames = 5.0;
+constexpr int32 GlowFadeFrames = 8;
 
 const TCHAR* StrikeBone(const ksim::MoveDef& Mv)
 {
@@ -68,6 +74,22 @@ AFighterActor::AFighterActor()
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	Mesh->SetVisibility(false);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	for (int32 K = 0; K < TrailQuads; ++K)
+	{
+		UStaticMeshComponent* Q = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Glow%d"), K));
+		Q->SetupAttachment(RootComponent);
+		Q->SetMobility(EComponentMobility::Movable);
+		Q->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Q->SetCastShadow(false);
+		Q->SetVisibility(false);
+		Q->SetRelativeRotation(FRotationMatrix::MakeFromZ(FVector::YAxisVector).Rotator());   // faces the side camera
+		if (Plane.Succeeded())
+		{
+			Q->SetStaticMesh(Plane.Object);
+		}
+		Glow.Add(Q);
+	}
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (Cube.Succeeded())
 	{
@@ -90,6 +112,16 @@ void AFighterActor::SetColor(const FLinearColor& InColor)
 	LimbMat->SetVectorParameterValue(TEXT("Color"), LimbIdle);
 	Body->SetMaterial(0, BodyMat);
 	Limb->SetMaterial(0, LimbMat);
+	if (UMaterialInterface* Light = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Karateka/Effects/M_Glow.M_Glow"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		for (UStaticMeshComponent* Q : Glow)
+		{
+			UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Light, this);
+			M->SetVectorParameterValue(TEXT("Color"), GlowColor);
+			Q->SetMaterial(0, M);
+			GlowMat.Add(M);
+		}
+	}
 }
 
 void AFighterActor::OnSimEvent(const ksim::Event& E, int32 Side)
@@ -99,6 +131,15 @@ void AFighterActor::OnSimEvent(const ksim::Event& E, int32 Side)
 	{
 		FlashTicks = 8;
 	}
+}
+
+TArray<FVector, TInlineAllocator<3>> AFighterActor::VisibilityPoints() const
+{
+	if (Mesh->GetSkeletalMeshAsset() && Mesh->IsVisible())
+	{
+		return {Mesh->GetBoneLocation(TEXT("head")), Mesh->GetBoneLocation(TEXT("foot_l")), Mesh->GetBoneLocation(TEXT("foot_r"))};
+	}
+	return {GetActorLocation() + FVector(0, 0, 20.0)};
 }
 
 double AFighterActor::StrikeZ(uint8 MoveId) const
@@ -142,6 +183,7 @@ void AFighterActor::ShowState(const ksim::Fighter& F)
 	if (bHero)
 	{
 		ShowMesh(F, bDown);
+		ShowHandLight(F);
 	}
 	Body->SetVisibility(!bHero || bDown);
 	if (bDown)
@@ -231,6 +273,46 @@ void AFighterActor::ShowMesh(const ksim::Fighter& F, bool bDown)
 		{
 			LogCheck(F, TEXT("REACH"));
 		}
+	}
+}
+
+void AFighterActor::ShowHandLight(const ksim::Fighter& F)
+{
+	const bool bSword = F.state == ksim::EState::Attack && F.move_id < ksim::kMoveCount && Clips[F.move_id]
+		&& FCStringAnsi::Strcmp(ksim::kMoves[F.move_id].id, "mega_sword") == 0 && GlowMat.Num() == Glow.Num();
+	double Power = 0.0;
+	if (bSword)
+	{
+		const ksim::MoveDef& Mv = ksim::kMoves[F.move_id];
+		const int32 T = F.state_frame, End = Mv.startup + Mv.active;
+		Power = T <= Mv.startup ? double(T) / FMath::Max<int32>(1, Mv.startup) : T <= End ? 1.0 : 1.0 - double(T - End) / GlowFadeFrames;
+		if (T <= 1)
+		{
+			HandPath.Reset();
+		}
+		const FVector Hand = Mesh->GetBoneLocation(TEXT("hand_r")) - GetActorLocation();
+		while (HandPath.Num() < T)   // state_frame counts from 1; hitstop repeats a frame and overwrites it
+		{
+			HandPath.Add(Hand);
+		}
+		HandPath[FMath::Max(0, T - 1)] = Hand;
+	}
+	for (int32 K = 0; K < Glow.Num(); ++K)
+	{
+		const bool bShow = bSword && Power > 0.0;
+		Glow[K]->SetVisibility(bShow);
+		if (!bShow)
+		{
+			continue;
+		}
+		// Quad 0 sits on the hand, the others on its path up to TrailFrames back.
+		const double Age = double(K) / (Glow.Num() - 1);
+		const double At = FMath::Max(0.0, double(F.state_frame - 1) - Age * TrailFrames);
+		const int32 I = FMath::Min(int32(At), HandPath.Num() - 1), J = FMath::Min(I + 1, HandPath.Num() - 1);
+		const FVector P = FMath::Lerp(HandPath[I], HandPath[J], FMath::Clamp(At - I, 0.0, 1.0));
+		Glow[K]->SetRelativeLocation(P + FVector(0.0, 30.0, 0.0));
+		Glow[K]->SetRelativeScale3D(FVector(FMath::Lerp(GlowHeadCm, GlowTailCm, Age) / 100.0));
+		GlowMat[K]->SetScalarParameterValue(TEXT("Strength"), float(Power * (K == 0 ? 1.0 : 0.24 * (1.0 - Age))));
 	}
 }
 

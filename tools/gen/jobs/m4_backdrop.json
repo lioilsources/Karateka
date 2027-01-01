@@ -1,0 +1,126 @@
+{
+ "name": "m4_backdrop",
+ "group": "m4_dojo",
+ "kind": "comfy",
+ "model": "Qwen-Image fp8 (Apache-2.0)",
+ "params": {
+  "name": "m4_backdrop",
+  "seed": 4401,
+  "steps": 24,
+  "width": 1664,
+  "height": 928,
+  "batch": 4
+ },
+ "workflow": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "qwen_image_fp8_e4m3fn.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "2": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "type": "qwen_image",
+    "device": "default"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "qwen_image_vae.safetensors"
+   }
+  },
+  "4": {
+   "class_type": "ModelSamplingAuraFlow",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "shift": 3.1
+   }
+  },
+  "5": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "Straight-on frontal view of the back wall of a traditional Japanese karate dojo at dusk, symmetrical composition, wide interior. Dark cedar posts and beams, a row of closed shoji paper screens glowing softly with warm light from behind, dark wooden wainscot below, a small empty alcove in the middle. The wall meets a dark polished wooden floor in a perfectly horizontal line at the lower fifth of the picture. Camera at chest height, level, flat perspective like a stage backdrop. Muted dark browns and deep teal shadows, low contrast, calm, no bright white areas, fine realistic detail, video game fighting stage background, sharp focus."
+   }
+  },
+  "6": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "people, person, fighter, text, letters, kanji, calligraphy, watermark, logo, signature, blurry, tilted horizon, fisheye, strong perspective, cropped, furniture in front, plants in front, bright white walls, daylight"
+   }
+  },
+  "7": {
+   "class_type": "EmptySD3LatentImage",
+   "inputs": {
+    "width": "{width}",
+    "height": "{height}",
+    "batch_size": "{batch}"
+   }
+  },
+  "8": {
+   "class_type": "KSampler",
+   "inputs": {
+    "model": [
+     "4",
+     0
+    ],
+    "positive": [
+     "5",
+     0
+    ],
+    "negative": [
+     "6",
+     0
+    ],
+    "latent_image": [
+     "7",
+     0
+    ],
+    "seed": "{seed}",
+    "steps": "{steps}",
+    "cfg": 3.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0
+   }
+  },
+  "9": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "8",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "10": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "9",
+     0
+    ],
+    "filename_prefix": "karateka/{name}"
+   }
+  }
+ },
+ "note": "Plane behind the arena; muted and darker than the light gi so the fighters read."
+}

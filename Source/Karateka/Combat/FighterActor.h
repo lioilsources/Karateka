@@ -27,9 +27,13 @@ public:
 	void OnSimEvent(const ksim::Event& E, int32 Side);
 	// Height (cm above the floor) at which the move strikes: the striking bone in the shown pose, kept inside the hitbox.
 	double StrikeZ(uint8 MoveId) const;
+	// Head and both feet in world space, for the occlusion check of the camera.
+	TArray<FVector, TInlineAllocator<3>> VisibilityPoints() const;
 
 private:
 	void ShowMesh(const ksim::Fighter& F, bool bDown);
+	// Light around the striking hand of mega_sword with a short trail of its last positions.
+	void ShowHandLight(const ksim::Fighter& F);
 	void LogCheck(const ksim::Fighter& F, const TCHAR* Tag);
 
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Mesh;
@@ -40,6 +44,10 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Limb;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BodyMat;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> LimbMat;
+	static constexpr int32 TrailQuads = 28;   // dense enough to read as one streak in a fast cut
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Glow;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> GlowMat;
+	TArray<FVector> HandPath;    // hand per state_frame of the current mega_sword, relative to the actor
 	FLinearColor Color = FLinearColor::White;
 	int32 FlashTicks = 0;
 };

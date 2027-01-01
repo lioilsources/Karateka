@@ -16,7 +16,8 @@ Rozdíl mezi plánem a skutečným stavem k **31. 12. 2026**, ověřeno proti hl
 - [ ] M3: reakce z mocapu (blok, zásahy, knockdown, getup, ko); zdroj zatím není vybraný.
 - [ ] M3: v podřepu se trhá oblečení (pas, rameno), opravit s další změnou `SK_Hero`.
 - [ ] Siluety úderů: `SILHOUETTES FAIL` (nejhorší dvojice ~0,5 překryvu, cíl ≤ 1/3) — rozhodnutí uživatele, zda přijmout (`docs/STATUS.md`).
-- [ ] M4: aréna, kamera, HUD, zvuk, hudba z audio modelu (jen při OK licenci); ověření `full_match.json` (`docs/IMPLEMENTATION.md`).
+- [x] M4a: aréna, kamera, HUD; celý zápas od titulu po výsledek (`docs/STATUS.md`).
+- [ ] M4b: zvuk, hudba z audio modelu (jen při OK licenci), zkouška gamepadu; ověření `full_match.json` (`docs/IMPLEMENTATION.md`).
 - [ ] M5: druhá postava, vyvážení výher 45–55 %, balíček, zahrání (`docs/IMPLEMENTATION.md`).
 
 ## Údržba

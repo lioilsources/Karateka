@@ -10,6 +10,7 @@
 // -ShotSim: frames are match frames of the simulation instead of ticks. The fight director then steps one sim frame
 // per tick, only after shaders are ready, and holds while a requested shot is not on disk (HoldsSim), so each picture
 // shows exactly its sim frame.
+// -ShotFrames=auto: the fight director names the moments (RequestAuto) and the game quits after the last one.
 UCLASS()
 class KARATEKA_API UShotSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
 {
@@ -21,6 +22,9 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual bool IsTickable() const override { return bActive; }
 	bool HoldsSim() const;
+	bool IsAuto() const { return bActive && bAuto; }
+	// Takes Saved/Shots/<name>_<label>.png; false = busy, ask again next tick.
+	bool RequestAuto(const FString& Label, bool bLast);
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UShotSubsystem, STATGROUP_Tickables); }
 	virtual bool IsTickableWhenPaused() const override { return true; }
 
@@ -34,5 +38,8 @@ private:
 	int32 Frame = 0;
 	int32 WaitTicks = 0;
 	bool bSim = false;
+	bool bAuto = false;
+	bool bLastAsked = false;
+	int32 AutoCount = 0;
 	FString Pending;
 };

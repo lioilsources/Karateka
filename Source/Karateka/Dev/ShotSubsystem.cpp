@@ -25,6 +25,16 @@ void UShotSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	FString Csv = TEXT("60");
 	FParse::Value(FCommandLine::Get(), TEXT("-ShotFrames="), Csv, false);
+	if (Csv == TEXT("auto"))
+	{
+		bActive = bAuto = bSim = true;
+		if (GEngine)
+		{
+			GEngine->bEnableOnScreenDebugMessages = false;
+		}
+		UE_LOG(LogKarateka, Display, TEXT("SHOT armed name=%s auto"), *Name);
+		return;
+	}
 	TArray<FString> Parts;
 	Csv.ParseIntoArray(Parts, TEXT(","));
 	for (const FString& Part : Parts)
@@ -69,8 +79,37 @@ bool UShotSubsystem::HoldsSim() const
 	return !Pending.IsEmpty() || (GShaderCompilingManager && GShaderCompilingManager->GetNumRemainingJobs() > 0);
 }
 
+bool UShotSubsystem::RequestAuto(const FString& Label, bool bLast)
+{
+	if (HoldsSim())
+	{
+		return false;
+	}
+	Pending = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / FString::Printf(TEXT("%s_%s.png"), *Name, *Label));
+	IFileManager::Get().Delete(*Pending, false, true, true);
+	FScreenshotRequest::RequestScreenshot(Pending, true, false);
+	UE_LOG(LogKarateka, Display, TEXT("SHOT requested %s"), *Pending);
+	bLastAsked = bLast;
+	++AutoCount;
+	return true;
+}
+
 void UShotSubsystem::Tick(float DeltaTime)
 {
+	if (bAuto)
+	{
+		if (!Pending.IsEmpty() && IFileManager::Get().FileSize(*Pending) > 0)
+		{
+			Pending.Reset();
+			if (bLastAsked)
+			{
+				UE_LOG(LogKarateka, Display, TEXT("SHOT DONE %d"), AutoCount);
+				bActive = false;
+				FPlatformMisc::RequestExit(false, TEXT("ShotSubsystem"));
+			}
+		}
+		return;
+	}
 	if (GShaderCompilingManager && GShaderCompilingManager->GetNumRemainingJobs() > 0)
 	{
 		return;
